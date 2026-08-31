@@ -4,11 +4,9 @@ import static net.minecraft.commands.Commands.literal;
 import static ua.zefir.servercosmetics.config.ConfigManager.*;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import java.util.Objects;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import ua.zefir.servercosmetics.config.ConfigManager;
@@ -66,10 +64,6 @@ public class CosmeticCommands {
                           .executes(ConfigManager::reloadCosmeticsConfigsCommand)));
 
           dispatcher.register(
-              literal("test")
-                  .requires(Permissions.require("servercosmetics.wearcosmetic", 4))
-                  .executes(CosmeticCommands::debugCommand));
-          dispatcher.register(
               literal("wearcosmetic")
                   .requires(Permissions.require("servercosmetics.wearcosmetic", 4))
                   .then(
@@ -104,13 +98,5 @@ public class CosmeticCommands {
                                   4))
                           .executes(ConfigManager::reloadItemSkinsConfigsCommand)));
         });
-  }
-
-  public static boolean test = false;
-
-  private static int debugCommand(
-      CommandContext<CommandSourceStack> serverCommandSourceCommandContext) {
-    test = !test;
-    return 1;
   }
 }

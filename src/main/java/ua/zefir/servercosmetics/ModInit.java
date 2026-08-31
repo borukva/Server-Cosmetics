@@ -2,34 +2,29 @@ package ua.zefir.servercosmetics;
 
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.zefir.servercosmetics.command.CosmeticCommands;
 import ua.zefir.servercosmetics.config.ConfigManager;
 import ua.zefir.servercosmetics.database.DatabaseManager;
-import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
 import ua.zefir.servercosmetics.datagen.ui.UiResourceCreator;
 
 public class ModInit implements ModInitializer {
   public static final String MOD_ID = "servercosmetics";
-  public static final String VERSION =
-      FabricLoader.getInstance()
-          .getModContainer(MOD_ID)
-          .get()
-          .getMetadata()
-          .getVersion()
-          .getFriendlyString();
-  public static final boolean DEV_ENV = FabricLoader.getInstance().isDevelopmentEnvironment();
   public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-  public static MinecraftServer SERVER;
 
   @Override
   public void onInitialize() {
-    if (VERSION.contains("-dev.")) {
+    String version =
+        FabricLoader.getInstance()
+            .getModContainer(MOD_ID)
+            .orElseThrow()
+            .getMetadata()
+            .getVersion()
+            .getFriendlyString();
+    if (version.contains("-dev.")) {
       LOGGER.warn("=====================================================");
       LOGGER.warn("You are using development version of ServerCosmetics!");
       LOGGER.warn("Support is limited, as features might be unfinished!");
@@ -40,10 +35,8 @@ public class ModInit implements ModInitializer {
     ConfigManager.registerConfigs();
     DatabaseManager.init();
 
-    ServerLifecycleEvents.SERVER_STARTING.register(this::onServerStarting);
     CosmeticCommands.registerCommands();
     UiResourceCreator.setup();
-    GuiTextures.register();
 
     PolymerResourcePackUtils.addModAssets(MOD_ID);
     PolymerResourcePackUtils.markAsRequired();
@@ -51,9 +44,5 @@ public class ModInit implements ModInitializer {
 
   public static Identifier id(String path) {
     return Identifier.fromNamespaceAndPath(MOD_ID, path);
-  }
-
-  private void onServerStarting(MinecraftServer server) {
-    SERVER = server;
   }
 }

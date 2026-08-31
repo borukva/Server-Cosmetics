@@ -1,13 +1,11 @@
 package ua.zefir.servercosmetics.gui.filters;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import ua.zefir.servercosmetics.config.ButtonConfig;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
-import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.gui.PagedItemDisplayGui;
 import ua.zefir.servercosmetics.util.GuiUtils;
 
@@ -15,8 +13,6 @@ public class FilterManager {
   private final PagedItemDisplayGui gui;
   private final Map<String, FilterRegistration> registeredFilters = new HashMap<>();
   private final Map<String, Boolean> activeStates = new HashMap<>();
-  private List<ItemType> targetTypes;
-  private String searchTerm = "";
 
   public record FilterRegistration(
       Predicate<CustomItemEntry> filter, FilterButtonPair buttons, boolean isHidden) {}
@@ -51,30 +47,11 @@ public class FilterManager {
     return registeredFilters.get(key);
   }
 
-  private void disableOtherItemTypeFilters(String key) {
-    for (Map.Entry<String, FilterRegistration> entry : registeredFilters.entrySet()) {
-      if (entry.getValue().filter() instanceof ItemTypeFilter && !entry.getKey().equals(key)) {
-        activeStates.put(entry.getKey(), false);
-      }
-    }
-  }
-
   public Predicate<CustomItemEntry> getCombinedPredicate() {
-    Predicate<CustomItemEntry> basePredicate =
-        entry ->
-            registeredFilters.entrySet().stream()
-                .filter(mapEntry -> activeStates.getOrDefault(mapEntry.getKey(), false))
-                .allMatch(mapEntry -> mapEntry.getValue().filter().test(entry));
-
-    if (searchTerm != null && !searchTerm.isEmpty()) {
-      String lowerTerm = searchTerm.toLowerCase();
-      basePredicate =
-          basePredicate.and(
-              entry ->
-                  entry.itemStack().getHoverName().getString().toLowerCase().contains(lowerTerm));
-    }
-
-    return basePredicate;
+    return entry ->
+        registeredFilters.entrySet().stream()
+            .filter(mapEntry -> activeStates.getOrDefault(mapEntry.getKey(), false))
+            .allMatch(mapEntry -> mapEntry.getValue().filter().test(entry));
   }
 
   public void drawFilterButtons() {
@@ -89,32 +66,10 @@ public class FilterManager {
             gui,
             button,
             () -> {
-              if (registeredFilters.get(key).filter()
-                  instanceof ItemTypeFilter(List<ItemType> types)) {
-                if (isActive) {
-                  return;
-                }
-                this.targetTypes = types;
-                disableOtherItemTypeFilters(key);
-                activeStates.put(key, true);
-              } else {
-                activeStates.put(key, !isActive);
-              }
+              activeStates.put(key, !isActive);
               gui.onFilterStateChanged();
             });
       }
     }
-  }
-
-  public List<ItemType> getTargetTypes() {
-    return targetTypes;
-  }
-
-  public String getSearchTerm() {
-    return searchTerm;
-  }
-
-  public void setSearchTerm(String searchTerm) {
-    this.searchTerm = searchTerm;
   }
 }

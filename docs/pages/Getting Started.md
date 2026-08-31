@@ -1,18 +1,17 @@
-TODO: Update docs to 1.21.10
 # Getting Started
 
 ServerCosmetics is a **server-side Fabric mod** available on [Modrinth](https://modrinth.com/mod/server-cosmetics).
 
 ### Prerequisites
 
-- **Minecraft 1.21.10**
+- **Minecraft 26.2**
 - **Fabric API**
 - **Polymer** (auto-hosted resource pack support recommended, see [Polymer autohost docs](https://polymer.pb4.eu/latest/user/resource-pack-hosting/))
 - **LuckPerms** (recommended for permission management)
 
 ### Resource Pack
 
-On first run, demo cosmetics and their textures are extracted to `<server>/config/ServerCosmetics/`. Players need the resource pack to see cosmetics — either host it via Polymer autohost or distribute it manually. The resource pack is automatically generated from assets in the `Assets/` directory at server startup or [mod reload](Commands.md).
+On first run, demo cosmetics and their textures are extracted to `<server>/config/ServerCosmetics/`. Players need the resource pack to see cosmetics — either host it via Polymer autohost or distribute it manually. The resource pack is automatically generated from assets in the `Assets/` directory at server startup.
 
 ## Configuration Directory
 

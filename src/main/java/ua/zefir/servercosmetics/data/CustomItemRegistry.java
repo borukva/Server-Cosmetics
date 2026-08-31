@@ -7,12 +7,12 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Supplier;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.ModInit;
+import ua.zefir.servercosmetics.config.ConfigManager;
+import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
 import ua.zefir.servercosmetics.config.MainConfig;
 import ua.zefir.servercosmetics.util.ItemBuilder;
 import ua.zefir.servercosmetics.util.Utils;
@@ -58,6 +58,12 @@ public class CustomItemRegistry {
   private static void loadAllItemSkins() {
     Path itemSkinsDir = MainConfig.SERVER_COSMETICS_DIR.resolve("ItemSkins");
     loadItemsFromDirectory(itemSkinsDir, null);
+  }
+
+  private static int getDefaultDyeColor() {
+    return ((CosmeticsGuiConfig) ConfigManager.COSMETICS_GUI_CONFIG)
+        .getColorPickerConfig()
+        .getDefaultColor();
   }
 
   private static void loadItemsFromDirectory(Path directory, String itemPropertiesRootNode) {
@@ -124,7 +130,7 @@ public class CustomItemRegistry {
       Supplier<ItemStack> itemStack =
           () ->
               ItemBuilder.fromId(formattedMaterial)
-                  .applyCosmeticLogic(itemId, dyeable)
+                  .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                   .name(displayName)
                   .lore(lore)
                   .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId + "_" + formattedMaterial)
@@ -135,13 +141,11 @@ public class CustomItemRegistry {
               itemId + "_" + formattedMaterial,
               permission,
               displayName,
-              lore,
               itemStack,
               ItemType.ITEM_SKIN,
               formattedMaterial,
               sortingPriority,
               dyeable,
-              new ArrayList<>(),
               null);
       catalog.add(entry);
     }
@@ -172,7 +176,7 @@ public class CustomItemRegistry {
     Supplier<ItemStack> itemStack =
         () ->
             ItemBuilder.fromId(formattedMaterial)
-                .applyCosmeticLogic(itemId, dyeable)
+                .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                 .name(displayName)
                 .lore(lore)
                 .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId)
@@ -184,7 +188,6 @@ public class CustomItemRegistry {
             itemId,
             permission,
             displayName,
-            lore,
             itemStack,
             type,
             formattedMaterial,
@@ -198,7 +201,6 @@ public class CustomItemRegistry {
       String itemId,
       String permission,
       Component displayName,
-      List<Component> lore,
       Supplier<ItemStack> itemStack,
       ItemType type,
       String baseItemMaterial,
@@ -207,33 +209,32 @@ public class CustomItemRegistry {
     BodyCosmeticsData bodyData;
     return switch (type) {
       case BODY_COSMETIC -> {
-        bodyData = createBodyCosmeticsData(yaml, itemId);
+        bodyData = createBodyCosmeticsData(yaml, itemId, type);
         yield new CustomItemEntry(
             itemId,
             permission,
             displayName,
-            lore,
             itemStack,
             type,
             baseItemMaterial,
             sortingPriority,
             dyeable,
-            List.of("entity", "body_cosmetic"),
             bodyData);
       }
-      case CHESTPLATE_BODY_COSMETIC, HAT_BODY_COSMETIC, BOOTS_BODY_COSMETIC -> {
-        bodyData = createBodyCosmeticsData(yaml, itemId);
+      case HAT_BODY_COSMETIC,
+          CHESTPLATE_BODY_COSMETIC,
+          LEGGINGS_BODY_COSMETIC,
+          BOOTS_BODY_COSMETIC -> {
+        bodyData = createBodyCosmeticsData(yaml, itemId, type);
         yield new CustomItemEntry(
             itemId,
             permission,
             displayName,
-            lore,
             itemStack,
             type,
             baseItemMaterial,
             sortingPriority,
             dyeable,
-            List.of("entity", "armor", "body_cosmetic"),
             bodyData);
       }
       case HELMET, CHESTPLATE, LEGGINGS, BOOTS ->
@@ -241,38 +242,90 @@ public class CustomItemRegistry {
               itemId,
               permission,
               displayName,
-              lore,
               itemStack,
               type,
               baseItemMaterial,
               sortingPriority,
               dyeable,
-              List.of("armor", "item"),
-              new ArmorCosmeticsData());
+              null);
       default -> // HAT and other types
           new CustomItemEntry(
               itemId,
               permission,
               displayName,
-              lore,
               itemStack,
               type,
               baseItemMaterial,
               sortingPriority,
               dyeable,
-              List.of("item"),
               null);
     };
   }
 
   /** Creates a BodyCosmeticsData object from YAML properties. */
-  private static BodyCosmeticsData createBodyCosmeticsData(YamlFile yaml, String itemId) {
+  private static BodyCosmeticsData createBodyCosmeticsData(
+      YamlFile yaml, String itemId, ItemType type) {
+    boolean mirrored = yaml.getBoolean("isMirrored", false);
+    boolean autoAlignment = yaml.getBoolean("autoAlignment", false);
+    boolean autoscale = yaml.getBoolean("autoscale", false);
     return new BodyCosmeticsData(
         id("item/" + itemId + "_sneaking"),
-        yaml.getBoolean("isMirrored", false),
-        yaml.getBoolean("autoAlignment", false),
         yaml.getBoolean("offsetWhenSneaking", false),
-        yaml.getBoolean("autoscale", false));
+        loadVector(
+            yaml, "rendering.normal.rotation", mirrored ? List.of(0, -180, 0) : null, itemId),
+        loadVector(
+            yaml,
+            "rendering.normal.translation",
+            autoAlignment ? getDefaultNormalTranslation(type) : null,
+            itemId),
+        loadVector(
+            yaml,
+            "rendering.sneaking.rotation",
+            mirrored ? List.of(-28, -180, 0) : List.of(-28, 0, 0),
+            itemId),
+        loadVector(
+            yaml,
+            "rendering.sneaking.translation",
+            autoAlignment ? getDefaultSneakingTranslation(type) : null,
+            itemId),
+        loadVector(yaml, "rendering.scale", autoscale ? List.of(1.45, 1.45, 1.45) : null, itemId));
+  }
+
+  private static List<Number> loadVector(
+      YamlFile yaml, String path, List<Number> fallback, String itemId) {
+    if (!yaml.isSet(path)) {
+      return fallback;
+    }
+
+    List<?> configured = yaml.getList(path);
+    if (configured == null || configured.isEmpty()) {
+      return null;
+    }
+    if (configured.size() != 3
+        || configured.stream().anyMatch(value -> !(value instanceof Number))) {
+      ModInit.LOGGER.warn(
+          "Cosmetic {} has invalid '{}'; expected a list of three numbers.", itemId, path);
+      return fallback;
+    }
+    return configured.stream().map(value -> (Number) value).toList();
+  }
+
+  private static List<Number> getDefaultNormalTranslation(ItemType type) {
+    return switch (type) {
+      case BODY_COSMETIC, HAT_BODY_COSMETIC, CHESTPLATE_BODY_COSMETIC -> List.of(0, -56.5, 2.15);
+      case LEGGINGS_BODY_COSMETIC -> List.of(0, -69.25, 2.15);
+      case BOOTS_BODY_COSMETIC -> List.of(0, -79.25, 2.15);
+      default -> null;
+    };
+  }
+
+  private static List<Number> getDefaultSneakingTranslation(ItemType type) {
+    return switch (type) {
+      case BODY_COSMETIC, HAT_BODY_COSMETIC, CHESTPLATE_BODY_COSMETIC -> List.of(0, -56.5, 4.15);
+      case LEGGINGS_BODY_COSMETIC -> List.of(0, -65, 8.15);
+      case BOOTS_BODY_COSMETIC -> List.of(0, -75, 8.15);
+      default -> null;
+    };
   }
 
   private static Component parseDisplayName(
@@ -349,22 +402,8 @@ public class CustomItemRegistry {
     return catalog.entries();
   }
 
-  public static List<CustomItemEntry> getAllCosmeticsForMaterial(
-      ItemType type, String targetMaterialId) {
-    return catalog.forMaterial(type, targetMaterialId);
-  }
-
-  public static List<ItemStack> getAllCosmeticItemStacks() {
-    return catalog.itemStacks();
-  }
-
   public static void materializeAll() {
     catalog.materializeAll();
-  }
-
-  public static List<CustomItemEntry> getAllCosmeticsForMaterial(ItemType type, Item item) {
-    String targetMaterialId = BuiltInRegistries.ITEM.getKey(item).toString();
-    return CustomItemRegistry.getAllCosmeticsForMaterial(type, targetMaterialId);
   }
 
   public static List<CustomItemEntry> getAllCosmeticsForType(ItemType type) {

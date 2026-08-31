@@ -144,13 +144,4 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   public void setGuiAvailableOnly(boolean availableOnly) {
     this.guiAvailableOnly = availableOnly;
   }
-
-  @Override
-  public void resetGuiState() {
-    guiSelectedSlotKey = null;
-    guiCurrentPage = 0;
-    guiSortMode = SortMode.DEFAULT;
-    guiTypeFilter = null;
-    guiAvailableOnly = true;
-  }
 }

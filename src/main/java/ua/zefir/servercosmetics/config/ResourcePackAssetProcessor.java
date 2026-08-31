@@ -9,8 +9,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -147,12 +145,7 @@ public class ResourcePackAssetProcessor {
 
     if (cosmeticEntry != null) {
       ItemType type = cosmeticEntry.type();
-      if (EnumSet.of(
-              ItemType.BODY_COSMETIC,
-              ItemType.CHESTPLATE_BODY_COSMETIC,
-              ItemType.LEGGINGS_BODY_COSMETIC,
-              ItemType.BOOTS_BODY_COSMETIC)
-          .contains(type)) {
+      if (type.isBodyCosmetic()) {
         String content = new String(data, StandardCharsets.UTF_8);
         handleBodyCosmeticJson(
             builder, JsonParser.parseString(content).getAsJsonObject(), fileName, cosmeticEntry);
@@ -169,40 +162,16 @@ public class ResourcePackAssetProcessor {
       String fileName,
       CustomItemEntry entry) {
     BodyCosmeticsData data = (BodyCosmeticsData) entry.cosmeticData();
+    JsonObject jsonSneaking = JsonParser.parseString(originalJson.toString()).getAsJsonObject();
 
-    List<Number> normalRotation = data.mirrored() ? Arrays.asList(0, -180, 0) : null;
-    List<Number> sneakingRotation =
-        data.mirrored() ? Arrays.asList(-28, -180, 0) : Arrays.asList(-28, 0, 0);
-    List<Number> scale = data.autoscale() ? Arrays.asList(1.45, 1.45, 1.45) : null;
-    List<Number> normalTranslation = null;
-    List<Number> sneakingTranslation = null;
-
-    if (data.autoAlignment()) {
-      switch (entry.type()) {
-        case BODY_COSMETIC, CHESTPLATE_BODY_COSMETIC -> {
-          normalTranslation = Arrays.asList(0, -56.5, 2.15);
-          sneakingTranslation = Arrays.asList(0, -56.5, 4.15);
-        }
-        case LEGGINGS_BODY_COSMETIC -> {
-          normalTranslation = Arrays.asList(0, -69.25, 2.15);
-          sneakingTranslation = Arrays.asList(0, -65, 8.15);
-        }
-        case BOOTS_BODY_COSMETIC -> {
-          normalTranslation = Arrays.asList(0, -79.25, 2.15);
-          sneakingTranslation = Arrays.asList(0, -75, 8.15);
-        }
-      }
-    }
-
-    addHeadDisplay(originalJson, normalRotation, normalTranslation, scale);
+    addHeadDisplay(originalJson, data.normalRotation(), data.normalTranslation(), data.scale());
     addData(
         builder,
         TARGET_MODEL_PATH + fileName,
         fileName,
         originalJson.toString().getBytes(StandardCharsets.UTF_8));
 
-    JsonObject jsonSneaking = JsonParser.parseString(originalJson.toString()).getAsJsonObject();
-    addHeadDisplay(jsonSneaking, sneakingRotation, sneakingTranslation, scale);
+    addHeadDisplay(jsonSneaking, data.sneakingRotation(), data.sneakingTranslation(), data.scale());
 
     String sneakingFileName = fileName.replace(".json", "_sneaking.json");
     addData(

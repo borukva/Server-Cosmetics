@@ -337,7 +337,7 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawAvailableFilterButton() {
-    if (selectedSlot == null || selectedSlot.type().getMatchingTypes().isEmpty()) {
+    if (selectedSlot == null) {
       return;
     }
     int slotIndex = config.getAvailableFilterButtonIndex();
@@ -435,6 +435,11 @@ public class CosmeticsGui extends SimpleGui {
         boolean owned = Permissions.check(player, entry.permission(), 4);
         element.addLoreLine(owned ? config.getMessageUnlocked() : config.getMessageLocked());
 
+        if (!owned) {
+          setSlot(slot, element);
+          continue;
+        }
+
         if (entry.dyeable()) {
           OpenColorPickerAction colorPickerAction = new OpenColorPickerAction(selectedSlot.type());
           element.setCallback(
@@ -447,7 +452,7 @@ public class CosmeticsGui extends SimpleGui {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(
               (clickIndex, clickType, actionType, gui) -> {
-                equipAction.execute(player, entry.itemStack().copy(), selectedSlot.type());
+                equipAction.execute(player, entry, selectedSlot.type());
                 refreshRecentCosmetics();
                 populateGui();
               });

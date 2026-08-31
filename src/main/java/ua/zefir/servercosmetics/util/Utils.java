@@ -108,9 +108,8 @@ public class Utils {
       new ColorPickerComponent(
               player,
               itemForColorPicker,
-              entry.type(),
               (coloredStack) -> {
-                new EquipCosmeticAction().execute(player, coloredStack, entry.type());
+                new EquipCosmeticAction().execute(player, entry, coloredStack, entry.type());
                 context
                     .getSource()
                     .sendSuccess(
@@ -118,8 +117,7 @@ public class Utils {
                             Component.literal(
                                 "Equipped colored cosmetic: " + entry.displayName().getString()),
                         false);
-              },
-              null)
+              })
           .open();
 
     } else {
@@ -135,10 +133,6 @@ public class Utils {
 
   public static ItemType getRealEquipedItemType(ItemType type) {
     return type.equippedSlotType();
-  }
-
-  public static int getSlotForType(ItemType type) {
-    return type.inventoryMenuSlot();
   }
 
   public static ItemStack getTiltedItemStack(ItemStack original, Identifier modelPath) {
@@ -172,7 +166,7 @@ public class Utils {
     ItemStack stack = originalStack.copy();
     NbtDataFixer.fixItemStackNbt(stack);
 
-    if (stack == null || stack.isEmpty()) {
+    if (stack.isEmpty()) {
       return stack;
     }
 
@@ -215,10 +209,6 @@ public class Utils {
       }
     }
     return originalStack;
-  }
-
-  public static ItemStack filterItemStack(ItemStack originalStack) {
-    return filterItemStack(originalStack, null);
   }
 
   public static ItemStack reflectRealDurability(ItemStack displayStack, ItemStack realStack) {

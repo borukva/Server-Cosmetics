@@ -12,8 +12,6 @@ Main configuration file. Controls permissions, reload messages, and global behav
 ## Main Config File ##
 ######################
 
-debug: false
-
 # If the mod cannot get permissions from config, the default one will be used
 permissions:
   reloadAllConfigs: servercosmetics.reload
@@ -23,12 +21,8 @@ configReload:
   message:
     success: '&aConfig successfully reloaded!'
     error: '&cAn error occurred during configs reload!'
-enableExperimentalFeatures: false
 legacyMode: false # If true, tries to read some fields from older config structures. Recommended: false for new setups.
-renderChainmailAsTrim: true # If true, vanilla chainmail armor appears as a trim overlay. If false, chainmail armor becomes transparent.
 ```
-
-- `renderChainmailAsTrim`: When `true`, any chainmail armor worn by a player is rendered as an `ArmorTrim` overlay (transparent otherwise). This is how armor cosmetics work — they ride on chainmail items. **Do not set this to `false` if you use armor cosmetics.**
 
 ## cosmeticsGUI.yml
 
@@ -72,7 +66,7 @@ messages:
 disabledFilters: [] # List of filter keys to disable, e.g. ["hat", "body-cosmetic"]
 sortingPriority: 0 # Default sorting priority for items without one defined
 
-# Color picker settings (used for paintable cosmetics with leather_horse_armor base)
+# Color picker settings
 slots:
   colorInput: 28
   colorOutput: 34
@@ -95,6 +89,10 @@ slots:
     - 6
     - 7
 colorPicker:
+  guiRows: 5
+  replaceInventory: true
+  carrierItem: minecraft:leather_horse_armor
+  defaultColor: FFFFFF
   hexValues:
     - ff0000
     - ff7700
@@ -107,8 +105,16 @@ colorPicker:
     - 00ffff
   name: §f섈 # Color picker title
   saturationAdjustmentValue: 20.0
+  saturation:
+    initial: 100.0
+    minimum: 15.0
+    maximum: 100.0
+  brightness:
+    minimum: 0.1
+    maximum: 1.0
+  messages:
+    confirm: Click to Confirm
 paintItemModelPath: "paint_button" # Polymer model path for the paint brush item in the color picker
-bodyCosmeticsAutoAlignment: true # Whether body cosmetics auto-align to the player model
 colorInput:
   signType: minecraft:acacia_wall_sign
   signColor: WHITE
@@ -119,8 +125,6 @@ colorInput:
   messages:
     success: §aColor successfully changed!
     error: §cIncorrect color format!
-pageIndicatorEnabled: false
-
 buttons:
   # ... (see defaults in CosmeticsGUIConfig.java)
   # Each button supports: item, slotIndex, name, textureName (optional), lore (optional list)
@@ -164,14 +168,13 @@ permissions:
 messages:
   unlocked: §a(Unlocked)
   locked: §c(Locked)
-pageIndicatorEnabled: false
 disabledFilters: []
 
 slots:
   itemSlot: 4 # Slot where the player's held item is displayed for skin application
 
 buttons:
-  # ... (next, previous, removeSkin, pageIndicator, selectItem, filter buttons)
+  # ... (next, previous, removeSkin, selectItem, filter buttons)
 ```
 
 The Item Skins GUI has a `selectItem` placeholder button that appears when the player is not holding an item. The `itemSlot` is where the player's currently held item is displayed — clicking an item in your inventory while the GUI is open switches the target item.

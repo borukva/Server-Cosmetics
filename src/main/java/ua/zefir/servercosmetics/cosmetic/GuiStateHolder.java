@@ -23,6 +23,4 @@ public interface GuiStateHolder {
   boolean isGuiAvailableOnly();
 
   void setGuiAvailableOnly(boolean availableOnly);
-
-  void resetGuiState();
 }

@@ -30,20 +30,12 @@ public class ItemBuilder {
     this.stack = new ItemStack(item);
   }
 
-  private ItemBuilder(ItemStack stack) {
-    this.stack = stack;
-  }
-
   public static ItemBuilder fromId(String materialId) {
     Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(materialId));
     if (item == Items.AIR) {
       ModInit.LOGGER.warn("Invalid materialId '{}'. Defaulting to minecraft:paper.", materialId);
       item = Items.PAPER;
     }
-    return new ItemBuilder(item);
-  }
-
-  public static ItemBuilder fromItem(Item item) {
     return new ItemBuilder(item);
   }
 
@@ -76,23 +68,11 @@ public class ItemBuilder {
     return this;
   }
 
-  public ItemBuilder model(Identifier modelId, boolean registerRequest) {
-    if (registerRequest) {
-      try {
-        RuntimeModelManager.requestItemModel(modelId.getPath(), false);
-      } catch (Exception e) {
-        ModInit.LOGGER.error("Failed to request item model '{}': {}", modelId, e.getMessage());
-      }
-    }
-    stack.set(DataComponents.ITEM_MODEL, modelId);
-    return this;
-  }
-
-  public ItemBuilder applyCosmeticLogic(String cosmeticId, boolean dyeable) {
+  public ItemBuilder applyCosmeticLogic(String cosmeticId, boolean dyeable, int defaultColor) {
     Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 
     if (dyeable) {
-      this.dye(16777215);
+      this.dye(defaultColor);
     }
 
     if (equippable != null && equippable.slot() != EquipmentSlot.BODY) {
@@ -131,7 +111,7 @@ public class ItemBuilder {
 
     } else {
       try {
-        RuntimeModelManager.requestItemModel(cosmeticId, dyeable);
+        RuntimeModelManager.requestItemModel(cosmeticId, dyeable, defaultColor);
         stack.set(DataComponents.ITEM_MODEL, id(cosmeticId));
       } catch (Exception e) {
         ModInit.LOGGER.error("Failed to request item model '{}': {}", cosmeticId, e.getMessage());

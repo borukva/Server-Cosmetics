@@ -52,10 +52,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
           new EquipmentSlotConfig("legs", 3, 3, ItemType.LEGGINGS, true, "Leggings"),
           new EquipmentSlotConfig("feet", 4, 3, ItemType.BOOTS, true, "Boots"));
 
-  private static final int[] DEFAULT_PRESET_SLOTS = {8, 17, 26, 35, 44, 53};
-  private static final int[] DEFAULT_GRID_SLOTS = {
-    55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78
-  };
   private static final int DEFAULT_SELECTED_SLOT_INDEX = 54;
   private static final int DEFAULT_REMOVE_BUTTON_INDEX = 72;
   private static final int DEFAULT_UNEQUIP_ALL_BUTTON_INDEX = 79;

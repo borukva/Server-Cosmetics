@@ -6,8 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import ua.zefir.servercosmetics.ModInit;
 
 public class CustomItemModelGenerator {
@@ -29,7 +27,7 @@ public class CustomItemModelGenerator {
     return models;
   }
 
-  public static Map<String, byte[]> generateDyeableItemModel(String itemId) {
+  public static Map<String, byte[]> generateDyeableItemModel(String itemId, int defaultColor) {
     Map<String, byte[]> models = new HashMap<>();
     String texturePath = ModInit.MOD_ID + ":item/" + itemId;
     String modelLocation = ModInit.MOD_ID + ":item/" + itemId;
@@ -39,7 +37,7 @@ public class CustomItemModelGenerator {
         "assets/servercosmetics/models/item/" + itemId + ".json",
         textureModel.toString().getBytes(StandardCharsets.UTF_8));
 
-    JsonObject itemDefinition = createDyeableModelDefinition(modelLocation);
+    JsonObject itemDefinition = createDyeableModelDefinition(modelLocation, defaultColor);
     models.put(
         "assets/servercosmetics/items/" + itemId + ".json",
         itemDefinition.toString().getBytes(StandardCharsets.UTF_8));
@@ -111,7 +109,7 @@ public class CustomItemModelGenerator {
     return root;
   }
 
-  private static JsonObject createDyeableModelDefinition(String modelId) {
+  private static JsonObject createDyeableModelDefinition(String modelId, int defaultColor) {
     JsonObject root = new JsonObject();
     JsonObject model = new JsonObject();
     model.addProperty("type", "minecraft:model");
@@ -120,7 +118,7 @@ public class CustomItemModelGenerator {
     JsonArray tintsArray = new JsonArray();
     JsonObject tintObject = new JsonObject();
     tintObject.addProperty("type", "minecraft:dye");
-    tintObject.addProperty("default", 16777215);
+    tintObject.addProperty("default", defaultColor);
     tintsArray.add(tintObject);
 
     model.add("tints", tintsArray);
@@ -135,15 +133,5 @@ public class CustomItemModelGenerator {
     textures.addProperty("layer0", layer0);
     root.add("textures", textures);
     return root;
-  }
-
-  private static Item getDummyArmorItem(EquipmentSlot slot) {
-    return switch (slot) {
-      case HEAD -> Items.LEATHER_HELMET;
-      case CHEST -> Items.LEATHER_CHESTPLATE;
-      case LEGS -> Items.LEATHER_LEGGINGS;
-      case FEET -> Items.LEATHER_BOOTS;
-      default -> throw new IllegalStateException("Unsupported armor type: " + slot);
-    };
   }
 }

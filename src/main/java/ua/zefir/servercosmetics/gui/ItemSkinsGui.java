@@ -87,9 +87,7 @@ public class ItemSkinsGui {
 
   private static void setupDynamicSlots(PagedItemDisplayGui gui, ItemStack targetStack) {
     int itemSlot = ((ItemSkinsGuiConfig) gui.getGuiConfig()).getItemSlot();
-    if (targetStack.getItem() == Items.AIR
-        || targetStack.isEmpty()
-        || targetStack.getItem() == null) {
+    if (targetStack.getItem() == Items.AIR || targetStack.isEmpty()) {
       GuiUtils.setUpButton(gui, ITEM_SKINS_GUI_CONFIG.getButtonConfig("selectItem"), () -> {});
 
       ((SelectedItemFilter) (gui.getFilterManager().getFilter("selected-item").filter()))

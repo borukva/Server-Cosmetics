@@ -42,15 +42,20 @@ public enum ItemType {
     };
   }
 
-  public int inventoryMenuSlot() {
+  public boolean isBodyCosmetic() {
     return switch (this) {
-      case HAT -> 5;
-      case CHESTPLATE, CHESTPLATE_BODY_COSMETIC -> 6;
-      case LEGGINGS, LEGGINGS_BODY_COSMETIC -> 7;
-      case BOOTS, BOOTS_BODY_COSMETIC -> 8;
-      default ->
-          throw new IllegalStateException("Unsupported item type for slot calculation: " + this);
+      case BODY_COSMETIC,
+          HAT_BODY_COSMETIC,
+          CHESTPLATE_BODY_COSMETIC,
+          LEGGINGS_BODY_COSMETIC,
+          BOOTS_BODY_COSMETIC ->
+          true;
+      default -> false;
     };
+  }
+
+  public boolean isArmorBodyCosmetic() {
+    return isBodyCosmetic() && this != BODY_COSMETIC;
   }
 
   public int armorInventoryMenuSlot() {

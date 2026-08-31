@@ -18,35 +18,29 @@ public class ArmorCosmetic implements Cosmetic {
 
   private final ServerPlayer player;
   private final ItemType slotType;
-  private ItemType itemType;
   private ItemStack cosmeticItemStack = ItemStack.EMPTY;
   private final BodyCosmetic bodyCosmeticDelegate;
 
   public ArmorCosmetic(ServerPlayer player, ItemType itemType) {
     this.player = player;
     this.slotType = itemType;
-    this.itemType = itemType;
     this.bodyCosmeticDelegate = new BodyCosmetic(player, itemType.bodyCosmeticType());
   }
 
   @Override
   public void equip(ItemStack newCosmeticStack, ItemType newType) {
-    if (bodyCosmeticDelegate.getCosmeticItemStack() != ItemStack.EMPTY) {
+    if (!bodyCosmeticDelegate.getCosmeticItemStack().isEmpty()) {
       this.bodyCosmeticDelegate.unequip();
     }
 
-    this.itemType = Utils.getRealEquipedItemType(newType);
-    this.cosmeticItemStack = newCosmeticStack.copy();
-
-    if (itemType == ItemType.HAT_BODY_COSMETIC
-        || itemType == ItemType.CHESTPLATE_BODY_COSMETIC
-        || itemType == ItemType.LEGGINGS_BODY_COSMETIC
-        || itemType == ItemType.BOOTS_BODY_COSMETIC) {
-      this.bodyCosmeticDelegate.equip(this.cosmeticItemStack, itemType);
+    if (newType.isArmorBodyCosmetic()) {
+      this.cosmeticItemStack = ItemStack.EMPTY;
+      this.bodyCosmeticDelegate.equip(newCosmeticStack.copy(), newType);
       DatabaseManager.setCosmetic(player, slotType, ItemStack.EMPTY);
     } else {
-      DatabaseManager.setCosmetic(this.player, itemType, this.cosmeticItemStack);
-      DatabaseManager.setCosmetic(player, itemType.bodyCosmeticType(), ItemStack.EMPTY);
+      this.cosmeticItemStack = newCosmeticStack.copy();
+      DatabaseManager.setCosmetic(this.player, slotType, this.cosmeticItemStack);
+      DatabaseManager.setCosmetic(player, slotType.bodyCosmeticType(), ItemStack.EMPTY);
     }
 
     updateArmorView();
@@ -54,12 +48,12 @@ public class ArmorCosmetic implements Cosmetic {
 
   @Override
   public void init() {
-    ItemStack stackFromDb = DatabaseManager.getCosmeticItemStack(player, itemType);
+    ItemStack stackFromDb = DatabaseManager.getCosmeticItemStack(player, slotType);
     if (stackFromDb.isEmpty()) {
-      stackFromDb = DatabaseManager.getCosmeticItemStack(player, itemType.bodyCosmeticType());
-      equip(stackFromDb, itemType.bodyCosmeticType());
+      stackFromDb = DatabaseManager.getCosmeticItemStack(player, slotType.bodyCosmeticType());
+      equip(stackFromDb, slotType.bodyCosmeticType());
     } else {
-      equip(stackFromDb, this.itemType);
+      equip(stackFromDb, slotType);
     }
   }
 
@@ -69,7 +63,7 @@ public class ArmorCosmetic implements Cosmetic {
       return;
     }
 
-    if (bodyCosmeticDelegate.getCosmeticItemStack() != ItemStack.EMPTY) {
+    if (!bodyCosmeticDelegate.getCosmeticItemStack().isEmpty()) {
       bodyCosmeticDelegate.tick();
     } else {
       updateArmorView();
@@ -83,7 +77,7 @@ public class ArmorCosmetic implements Cosmetic {
 
   @Override
   public void onUnload() {
-    if (bodyCosmeticDelegate.getCosmeticItemStack() != ItemStack.EMPTY) {
+    if (!bodyCosmeticDelegate.getCosmeticItemStack().isEmpty()) {
       this.bodyCosmeticDelegate.unequip();
     }
     updateArmorView();
@@ -91,7 +85,7 @@ public class ArmorCosmetic implements Cosmetic {
 
   @Nullable
   public Entity getBodyCosmeticModel() {
-    if (bodyCosmeticDelegate.getCosmeticItemStack() != ItemStack.EMPTY) {
+    if (!bodyCosmeticDelegate.getCosmeticItemStack().isEmpty()) {
       return bodyCosmeticDelegate.getBodyCosmeticsModel();
     }
     return null;
@@ -146,6 +140,8 @@ public class ArmorCosmetic implements Cosmetic {
 
   @Override
   public ItemStack getCosmeticItemStack() {
-    return cosmeticItemStack;
+    return bodyCosmeticDelegate.getCosmeticItemStack().isEmpty()
+        ? cosmeticItemStack
+        : bodyCosmeticDelegate.getCosmeticItemStack();
   }
 }

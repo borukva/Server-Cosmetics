@@ -11,7 +11,4 @@ public class GuiTextures {
   public static final Function<Component, Component> COSMETICS_MENU = background("cosmetics_menu");
   public static final Function<Component, Component> ITEM_SKINS_MENU =
       background("item_skins_menu");
-  public static final Function<Component, Component> SEARCH_MENU = background("search_menu");
-
-  public static void register() {}
 }

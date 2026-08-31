@@ -63,7 +63,7 @@ public class PresetSlotHandler {
         continue;
       }
       new ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction()
-          .execute(player, entry.itemStack().copy(), slot.type());
+          .execute(player, entry, slot.type());
     }
   }
 

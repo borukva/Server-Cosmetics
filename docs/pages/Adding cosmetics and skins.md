@@ -101,6 +101,15 @@ autoAlignment: true     # Auto-position the model on the player body
 offsetWhenSneaking: true # Apply a Y-offset when player is sneaking
 autoscale: true          # Auto-scale the model to fit the player
 
+rendering:
+  normal:
+    rotation: [0, -180, 0]
+    translation: [0, -56.5, 2.15]
+  sneaking:
+    rotation: [-28, -180, 0]
+    translation: [0, -56.5, 4.15]
+  scale: [1.45, 1.45, 1.45]
+
 permission: "cosmetics.body.body_cosmetic"
 ```
 
@@ -114,7 +123,7 @@ permission: "cosmetics.body.body_cosmetic"
 
 ### Sneaking models
 
-Body cosmetics with `autoAlignment` or `offsetWhenSneaking` require a second model file with the `_sneaking` suffix. For `body_cosmetic.yml`, the mod expects:
+Body cosmetics use a generated model with the `_sneaking` suffix. For `body_cosmetic.yml`, the generated resource-pack paths are:
 
 ```
 ServerCosmetics/Assets/models/item/
@@ -122,7 +131,7 @@ ServerCosmetics/Assets/models/item/
 └── body_cosmetic_sneaking.json     (sneaking model)
 ```
 
-These sneaking model files are **automatically generated** at runtime by `ConfigManager` — it takes the base model JSON and applies the display transform offsets. You only need to provide the standing model; the sneaking variant is created automatically.
+The sneaking model is generated from the standing model. The `rendering` vectors override the legacy `isMirrored`, `autoAlignment`, and `autoscale` transforms; use an empty vector to disable an inherited transform.
 
 ## Item Skins
 

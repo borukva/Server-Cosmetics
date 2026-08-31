@@ -1,19 +1,15 @@
 package ua.zefir.servercosmetics.gui;
 
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
-import eu.pb4.sgui.api.gui.AnvilInputGui;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.config.AbstractGuiConfig;
-import ua.zefir.servercosmetics.config.ButtonConfig;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
-import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
 import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.core.CosmeticProvider;
 import ua.zefir.servercosmetics.gui.core.ItemAction;
@@ -71,7 +67,6 @@ public class PagedItemDisplayGui extends SimpleGui {
 
     drawItems(filteredItems);
     setupNavigation(filteredItems.size());
-    setupSearchButton();
     filterManager.drawFilterButtons();
   }
 
@@ -154,62 +149,6 @@ public class PagedItemDisplayGui extends SimpleGui {
   public void onFilterStateChanged() {
     this.currentPage = 0;
     this.populateGui();
-  }
-
-  private void setupSearchButton() {
-    ButtonConfig btnConfig = guiConfig.getButtonConfig("search");
-    if (btnConfig == null) return;
-
-    String currentTerm = filterManager.getSearchTerm();
-    String displayTerm = (currentTerm == null || currentTerm.isEmpty()) ? "None" : currentTerm;
-
-    List<String> dynamicLore =
-        btnConfig.lore().stream().map(line -> line.replace("%search_term%", displayTerm)).toList();
-
-    ButtonConfig dynamicBtn =
-        new ButtonConfig(
-            btnConfig.name(),
-            btnConfig.baseItem(),
-            btnConfig.modelPath(),
-            btnConfig.slotIndex(),
-            dynamicLore);
-
-    //    GuiUtils.setUpButton(this, dynamicBtn, this::openSearchGui);
-  }
-
-  public void openSearchGui() {
-    AnvilInputGui anvilGui =
-        new AnvilInputGui(this.player, false) {
-          @Override
-          public void onManualClose() {
-            confirmSearch(this.getInput());
-          }
-        };
-
-    ButtonConfig btnConfig = guiConfig.getButtonConfig("search");
-    anvilGui.setTitle(GuiTextures.SEARCH_MENU.apply(Component.literal("")));
-
-    anvilGui.setDefaultInputValue(filterManager.getSearchTerm());
-
-    anvilGui.setSlot(
-        2,
-        ItemStack.EMPTY,
-        (index, type, action, gui) -> {
-          if (type.isRight) {
-            confirmSearch("");
-          } else {
-            String input = anvilGui.getInput();
-            confirmSearch(input);
-          }
-        });
-
-    anvilGui.open();
-  }
-
-  private void confirmSearch(String term) {
-    this.filterManager.setSearchTerm(term);
-    this.open();
-    this.onFilterStateChanged();
   }
 
   public AbstractGuiConfig getGuiConfig() {

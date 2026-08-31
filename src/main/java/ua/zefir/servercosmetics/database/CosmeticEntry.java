@@ -2,7 +2,6 @@ package ua.zefir.servercosmetics.database;
 
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
-import java.util.Objects;
 
 @DatabaseTable(tableName = "cosmetics")
 public class CosmeticEntry {
@@ -23,24 +22,8 @@ public class CosmeticEntry {
 
   public CosmeticEntry() {}
 
-  public int getId() {
-    return id;
-  }
-
-  public void setId(int id) {
-    this.id = id;
-  }
-
-  public String getUuid() {
-    return uuid;
-  }
-
   public void setUuid(String uuid) {
     this.uuid = uuid;
-  }
-
-  public String getCosmeticType() {
-    return cosmeticType;
   }
 
   public void setCosmeticType(String cosmeticType) {
@@ -61,41 +44,5 @@ public class CosmeticEntry {
 
   public void setDyedColor(Integer dyedColor) {
     this.dyedColor = dyedColor;
-  }
-
-  @Override
-  public boolean equals(Object o) {
-    if (this == o) return true;
-    if (o == null || getClass() != o.getClass()) return false;
-    CosmeticEntry that = (CosmeticEntry) o;
-    return id == that.id
-        && Objects.equals(uuid, that.uuid)
-        && Objects.equals(cosmeticType, that.cosmeticType)
-        && Objects.equals(cosmeticId, that.cosmeticId)
-        && Objects.equals(dyedColor, that.dyedColor);
-  }
-
-  @Override
-  public int hashCode() {
-    return Objects.hash(id, uuid, cosmeticType, cosmeticId, dyedColor);
-  }
-
-  @Override
-  public String toString() {
-    return "CosmeticEntry{"
-        + "id="
-        + id
-        + ", uuid='"
-        + uuid
-        + '\''
-        + ", cosmeticType='"
-        + cosmeticType
-        + '\''
-        + ", cosmeticId='"
-        + cosmeticId
-        + '\''
-        + ", dyedColor="
-        + dyedColor
-        + '}';
   }
 }

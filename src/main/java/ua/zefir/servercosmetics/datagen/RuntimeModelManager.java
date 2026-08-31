@@ -11,16 +11,18 @@ public class RuntimeModelManager {
   private static final Map<String, Set<EquipmentSlot>> requestedArmorModels =
       new ConcurrentHashMap<>();
   private static final Set<String> requestedItemModels = ConcurrentHashMap.newKeySet();
-  private static final Set<String> requestedDyeableItemModels = ConcurrentHashMap.newKeySet();
+  private static final Map<String, Integer> requestedDyeableItemModels = new ConcurrentHashMap<>();
 
   public static void requestArmorModel(String cosmeticId, EquipmentSlot slot) {
     requestedArmorModels.computeIfAbsent(cosmeticId, k -> ConcurrentHashMap.newKeySet()).add(slot);
   }
 
-  public static void requestItemModel(String modelId, boolean dyeable) {
+  public static void requestItemModel(String modelId, boolean dyeable, int defaultColor) {
     if (dyeable) {
-      requestedDyeableItemModels.add(modelId);
+      requestedItemModels.remove(modelId);
+      requestedDyeableItemModels.put(modelId, defaultColor);
     } else {
+      requestedDyeableItemModels.remove(modelId);
       requestedItemModels.add(modelId);
     }
   }
@@ -32,7 +34,9 @@ public class RuntimeModelManager {
   }
 
   public static void generateAndProvideModels(BiConsumer<String, byte[]> provider) {
-    if (requestedArmorModels.isEmpty() && requestedItemModels.isEmpty()) {
+    if (requestedArmorModels.isEmpty()
+        && requestedItemModels.isEmpty()
+        && requestedDyeableItemModels.isEmpty()) {
       return;
     }
 
@@ -46,8 +50,9 @@ public class RuntimeModelManager {
       provideModels(models, provider);
     }
 
-    for (String modelId : requestedDyeableItemModels) {
-      Map<String, byte[]> models = CustomItemModelGenerator.generateDyeableItemModel(modelId);
+    for (Map.Entry<String, Integer> entry : requestedDyeableItemModels.entrySet()) {
+      Map<String, byte[]> models =
+          CustomItemModelGenerator.generateDyeableItemModel(entry.getKey(), entry.getValue());
       provideModels(models, provider);
     }
 

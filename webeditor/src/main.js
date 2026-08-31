@@ -8,7 +8,6 @@ const templates = {
     source: `guiName: "&8Cosmetics"
 guiRows: 6
 replaceInventory: true
-pageIndicatorEnabled: false
 permissions:
   openGui: servercosmetics.gui.cosmetics
 displaySlots: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
@@ -34,10 +33,6 @@ equipmentSlots:
     visible: true
     displayName: Body Cosmetic
 buttons:
-  search:
-    name: "&eSearch"
-    item: minecraft:oak_sign
-    slotIndex: 48
   next:
     name: Next
     item: minecraft:paper
@@ -55,7 +50,6 @@ buttons:
     source: `guiName: "&8Item Skins"
 guiRows: 6
 replaceInventory: false
-pageIndicatorEnabled: true
 permissions:
   openGui: servercosmetics.gui.itemskins
 slots:
@@ -66,10 +60,6 @@ buttons:
     name: "<red>Select item"
     item: minecraft:barrier
     slotIndex: 4
-  search:
-    name: "&eSearch"
-    item: minecraft:oak_sign
-    slotIndex: 48
   previous:
     name: Back
     item: minecraft:paper
@@ -104,7 +94,6 @@ const elements = {
   guiRows: document.querySelector('#gui-rows'),
   permission: document.querySelector('#permission'),
   replaceInventory: document.querySelector('#replace-inventory'),
-  pageIndicator: document.querySelector('#page-indicator'),
   fileInput: document.querySelector('#file-input'),
   configSource: document.querySelector('#config-source')
 };
@@ -185,7 +174,6 @@ function updateForm(config) {
   elements.guiRows.value = config.guiRows ?? 6;
   elements.permission.value = config.permissions?.openGui ?? '';
   elements.replaceInventory.checked = Boolean(config.replaceInventory);
-  elements.pageIndicator.checked = Boolean(config.pageIndicatorEnabled);
 }
 
 function renderPreview(config) {
@@ -383,7 +371,6 @@ window.uiEditor = {
       config.guiName = elements.guiName.value;
       config.guiRows = Number(elements.guiRows.value);
       config.replaceInventory = elements.replaceInventory.checked;
-      config.pageIndicatorEnabled = elements.pageIndicator.checked;
       config.permissions ||= {};
       config.permissions.openGui = elements.permission.value;
       setSource(dump(config, { lineWidth: 110, noRefs: true, quotingType: '"' }));

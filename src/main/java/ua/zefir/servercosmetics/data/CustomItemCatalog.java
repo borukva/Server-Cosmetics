@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
-import net.minecraft.world.item.ItemStack;
 
 final class CustomItemCatalog {
 
@@ -36,16 +35,6 @@ final class CustomItemCatalog {
     return Collections.unmodifiableList(entries);
   }
 
-  List<CustomItemEntry> forMaterial(ItemType type, String targetMaterialId) {
-    List<CustomItemEntry> filtered = new ArrayList<>();
-    for (CustomItemEntry entry : entries) {
-      if (entry.type() == type && entry.baseItemForModel().equals(targetMaterialId)) {
-        filtered.add(entry);
-      }
-    }
-    return filtered;
-  }
-
   List<CustomItemEntry> forType(ItemType type) {
     List<CustomItemEntry> filtered = new ArrayList<>();
     for (CustomItemEntry entry : entries) {
@@ -54,10 +43,6 @@ final class CustomItemCatalog {
       }
     }
     return filtered;
-  }
-
-  List<ItemStack> itemStacks() {
-    return entries.stream().map(CustomItemEntry::itemStack).toList();
   }
 
   void materializeAll() {

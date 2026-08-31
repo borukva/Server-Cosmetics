@@ -1,6 +1,7 @@
 package ua.zefir.servercosmetics.gui.actions;
 
 import eu.pb4.sgui.api.gui.SimpleGui;
+import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.server.level.ServerPlayer;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.ItemType;
@@ -16,12 +17,14 @@ public class OpenColorPickerAction implements ItemAction {
 
   @Override
   public void execute(ServerPlayer player, CustomItemEntry entry, SimpleGui gui) {
+    if (!Permissions.check(player, entry.permission(), 4)) {
+      return;
+    }
     new ColorPickerComponent(
             player,
             entry.itemStack(),
-            targetType,
-            (coloredStack) -> new EquipCosmeticAction().execute(player, coloredStack, targetType),
-            null)
+            coloredStack ->
+                new EquipCosmeticAction().execute(player, entry, coloredStack, targetType))
         .open();
   }
 }

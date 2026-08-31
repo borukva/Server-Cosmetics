@@ -25,13 +25,6 @@ public abstract class AbstractGuiConfig {
 
   private static final List<ButtonDefinition> COMMON_BUTTONS =
       List.of(
-          new ButtonDefinition(
-              "search",
-              "&eSearch",
-              "minecraft:oak_sign",
-              null,
-              48,
-              List.of("&7Click to search for items", "&7by name.")),
           new ButtonDefinition("next", "Next", "minecraft:paper", "next", 51, List.of()),
           new ButtonDefinition("previous", "Back", "minecraft:paper", "previous", 47, List.of()),
           new ButtonDefinition(
@@ -64,8 +57,7 @@ public abstract class AbstractGuiConfig {
               "minecraft:barrier",
               null,
               -1,
-              List.of()),
-          new ButtonDefinition("pageIndicator", "Page", "minecraft:paper", null, 53, List.of()));
+              List.of()));
 
   protected final Path configFilePath;
   protected YamlFile yamlFile;
@@ -75,7 +67,6 @@ public abstract class AbstractGuiConfig {
   protected String permissionOpenGui;
   protected String messageUnlockedString;
   protected String messageLockedString;
-  protected boolean pageIndicatorEnabled;
   protected boolean replaceInventory;
   protected List<String> disabledFilters;
   protected MenuType<ChestMenu> screenHandlerType;
@@ -137,7 +128,6 @@ public abstract class AbstractGuiConfig {
     this.permissionOpenGui = file.getString("permissions.openGui");
     this.messageUnlockedString = file.getString("messages.unlocked");
     this.messageLockedString = file.getString("messages.locked");
-    this.pageIndicatorEnabled = file.getBoolean("pageIndicatorEnabled", false);
     this.replaceInventory = file.getBoolean("replaceInventory");
     this.disabledFilters = file.getStringList("disabledFilters");
 
@@ -149,7 +139,6 @@ public abstract class AbstractGuiConfig {
     file.addDefault("displaySlots", DEFAULT_DISPLAY_SLOTS);
     file.addDefault("messages.unlocked", "&a(Unlocked)");
     file.addDefault("messages.locked", "&c(Locked)");
-    file.addDefault("pageIndicatorEnabled", false);
     file.addDefault("replaceInventory", false);
     file.addDefault("guiRows", 6);
     file.addDefault("disabledFilters", List.of());
@@ -238,7 +227,7 @@ public abstract class AbstractGuiConfig {
       String textureName = yamlFile.getString(basePath + ".textureName");
       if (textureName != null && !textureName.isEmpty()) {
         try {
-          RuntimeModelManager.requestItemModel(textureName, false);
+          RuntimeModelManager.requestItemModel(textureName, false, 0);
           modelPath = id(textureName);
         } catch (Exception e) {
           ModInit.LOGGER.error(

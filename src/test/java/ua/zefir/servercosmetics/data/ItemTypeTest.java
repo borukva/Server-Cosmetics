@@ -51,14 +51,18 @@ class ItemTypeTest {
   }
 
   @Test
-  void mapsInventoryMenuSlotsWithoutBroadeningAcceptedTypes() {
-    assertEquals(5, ItemType.HAT.inventoryMenuSlot());
-    assertEquals(6, ItemType.CHESTPLATE_BODY_COSMETIC.inventoryMenuSlot());
-    assertEquals(7, ItemType.LEGGINGS_BODY_COSMETIC.inventoryMenuSlot());
-    assertEquals(8, ItemType.BOOTS_BODY_COSMETIC.inventoryMenuSlot());
-    assertThrows(IllegalStateException.class, ItemType.HAT_BODY_COSMETIC::inventoryMenuSlot);
-    assertThrows(IllegalStateException.class, ItemType.HELMET::inventoryMenuSlot);
+  void identifiesBodyCosmeticTypes() {
+    assertEquals(false, ItemType.HAT.isBodyCosmetic());
+    assertEquals(true, ItemType.BODY_COSMETIC.isBodyCosmetic());
+    assertEquals(true, ItemType.HAT_BODY_COSMETIC.isArmorBodyCosmetic());
+    assertEquals(true, ItemType.CHESTPLATE_BODY_COSMETIC.isArmorBodyCosmetic());
+    assertEquals(true, ItemType.LEGGINGS_BODY_COSMETIC.isArmorBodyCosmetic());
+    assertEquals(true, ItemType.BOOTS_BODY_COSMETIC.isArmorBodyCosmetic());
+    assertEquals(false, ItemType.BODY_COSMETIC.isArmorBodyCosmetic());
+  }
 
+  @Test
+  void mapsInventoryMenuSlotsWithoutBroadeningAcceptedTypes() {
     assertEquals(ItemType.HAT, ItemType.fromInventoryMenuSlot(5));
     assertEquals(ItemType.CHESTPLATE, ItemType.fromInventoryMenuSlot(6));
     assertEquals(ItemType.LEGGINGS, ItemType.fromInventoryMenuSlot(7));

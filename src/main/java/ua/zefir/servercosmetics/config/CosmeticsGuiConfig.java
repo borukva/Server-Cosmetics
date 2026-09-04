@@ -1,11 +1,12 @@
 package ua.zefir.servercosmetics.config;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
-import org.simpleyaml.configuration.ConfigurationSection;
-import org.simpleyaml.configuration.file.YamlFile;
+import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.EquipmentSlotConfig;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
@@ -44,66 +45,32 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
               16,
               List.of()));
 
-  private static final List<EquipmentSlotConfig> DEFAULT_EQUIPMENT_SLOTS =
-      List.of(
-          new EquipmentSlotConfig("head", 1, 3, ItemType.HAT, true, "Hat"),
-          new EquipmentSlotConfig("body", 2, 2, ItemType.BODY_COSMETIC, true, "Body Cosmetic"),
-          new EquipmentSlotConfig("chest", 2, 3, ItemType.CHESTPLATE, true, "Chestplate"),
-          new EquipmentSlotConfig("legs", 3, 3, ItemType.LEGGINGS, true, "Leggings"),
-          new EquipmentSlotConfig("feet", 4, 3, ItemType.BOOTS, true, "Boots"));
+  public Map<String, EquipmentSlotData> equipmentSlots = defaultEquipmentSlots();
+  public List<Integer> presetSlots = new ArrayList<>(List.of(8, 17, 26, 35, 44, 53));
+  public List<Integer> gridSlots =
+      new ArrayList<>(
+          List.of(55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78));
+  public int selectedSlotIndex = 54;
+  public int removeButtonIndex = 72;
+  public int unequipAllButtonIndex = 79;
+  public int typeFilterButtonIndex = 71;
+  public int availableFilterButtonIndex = 80;
+  public int sortByButtonIndex = 81;
+  public int previousPageSlot = 82;
+  public int nextPageSlot = 87;
+  public Slots slots = new Slots();
+  public String paintItemModelPath = "paint_button";
+  public ColorPickerSettings colorPicker = new ColorPickerSettings();
+  public ColorInput colorInput = new ColorInput();
 
-  private static final int DEFAULT_SELECTED_SLOT_INDEX = 54;
-  private static final int DEFAULT_REMOVE_BUTTON_INDEX = 72;
-  private static final int DEFAULT_UNEQUIP_ALL_BUTTON_INDEX = 79;
-  private static final int DEFAULT_TYPE_FILTER_BUTTON_INDEX = 71;
-  private static final int DEFAULT_AVAILABLE_FILTER_BUTTON_INDEX = 80;
-  private static final int DEFAULT_SORT_BY_BUTTON_INDEX = 81;
-  private static final int DEFAULT_PREVIOUS_PAGE_SLOT = 82;
-  private static final int DEFAULT_NEXT_PAGE_SLOT = 87;
-
-  private List<EquipmentSlotConfig> equipmentSlots;
-  private int[] presetSlots;
-  private int[] gridSlots;
-  private int selectedSlotIndex;
-  private int removeButtonIndex;
-  private int unequipAllButtonIndex;
-  private int typeFilterButtonIndex;
-  private int availableFilterButtonIndex;
-  private int sortByButtonIndex;
-  private int previousPageSlot;
-  private int nextPageSlot;
-
-  private String messageSelected;
-  private String messagePresetLoad;
-  private String messagePresetReset;
-  private String messagePresetOverwrite;
-  private String messagePresetSave;
-  private String messageSelectedSlot;
-  private String messageRemoveCosmetic;
-  private String messageRemoveCosmeticLore;
-  private String messageUnequipAll;
-  private String messageUnequipAllLore;
-  private String messageSelectSlotPrompt;
-  private String messagePreviousPage;
-  private String messageNextPage;
-  private String messagePresetSlotNone;
-  private String messagePresetSlotCosmetic;
-  private String messagePresetSlotUnknown;
-
-  private String messageTypeFilterAll;
-  private String messageTypeFilterSpecific;
-  private String messageTypeFilterLore;
-  private String messageAvailableOnlyEnabled;
-  private String messageAvailableOnlyDisabled;
-  private String messageSortByDefault;
-  private String messageSortByName;
-  private String messageSortByRecent;
-  private final java.util.Map<ItemType, String> typeDisplayNames = new java.util.HashMap<>();
-
-  private final ColorPickerConfig colorPickerConfig = new ColorPickerConfig();
+  private final transient ColorPickerConfig colorPickerConfig = new ColorPickerConfig();
 
   public CosmeticsGuiConfig() {
-    super("CosmeticsGUI.yml");
+    super("CosmeticsGUI.json5");
+    permissions.openGui = "servercosmetics.gui.cosmetics";
+    replaceInventory = true;
+    addButtonDefaults(COSMETICS_BUTTONS);
+    addMessageDefaults();
   }
 
   @Override
@@ -113,179 +80,92 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   @Override
-  protected String getGuiConfigHeader() {
-    return "Cosmetics GUI Config File";
+  protected AbstractGuiConfig loadConfig() {
+    return Json5ConfigStore.load(configFilePath, CosmeticsGuiConfig.class, CosmeticsGuiConfig::new);
   }
 
   @Override
-  protected void addSpecificDefaults(YamlFile file) {
-    file.addDefault("permissions.openGui", "servercosmetics.gui.cosmetics");
-    file.addDefault("replaceInventory", true);
-
-    ConfigurationSection slotsSection = file.getConfigurationSection("equipmentSlots");
-    if (slotsSection == null) {
-      slotsSection = file.createSection("equipmentSlots");
-    }
-    addDefaultEquipmentSlots(slotsSection);
-
-    file.addDefault("presetSlots", List.of(8, 17, 26, 35, 44, 53));
-    file.addDefault(
-        "gridSlots",
-        List.of(55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78));
-    file.addDefault("selectedSlotIndex", 54);
-    file.addDefault("removeButtonIndex", 72);
-    file.addDefault("unequipAllButtonIndex", 79);
-    file.addDefault("typeFilterButtonIndex", 71);
-    file.addDefault("availableFilterButtonIndex", 80);
-    file.addDefault("sortByButtonIndex", 81);
-    file.addDefault("previousPageSlot", 82);
-    file.addDefault("nextPageSlot", 87);
-
-    file.addDefault("messages.selected", "&a&lSelected");
-    file.addDefault("messages.presetLoad", "&7Left-click to load");
-    file.addDefault("messages.presetReset", "&7Shift+Left-click to reset");
-    file.addDefault("messages.presetOverwrite", "&7Right-click to overwrite");
-    file.addDefault("messages.presetSave", "&7Right-click to save");
-    file.addDefault("messages.selectedSlot", "&eSelected: %s");
-    file.addDefault("messages.removeCosmetic", "&cRemove Cosmetic");
-    file.addDefault("messages.removeCosmeticLore", "&7Click to remove from %s");
-    file.addDefault("messages.unequipAll", "&cUnequip All");
-    file.addDefault("messages.unequipAllLore", "&7Click to remove all cosmetics");
-    file.addDefault("messages.selectSlotPrompt", "&eSelect a slot");
-    file.addDefault("messages.previousPage", "&7\u2190 Previous Page");
-    file.addDefault("messages.nextPage", "&7Next Page \u2192");
-    file.addDefault("messages.presetSlotNone", "&8%s: None");
-    file.addDefault("messages.presetSlotCosmetic", "&7%s: &f%s");
-    file.addDefault("messages.presetSlotUnknown", "&8%s: Unknown");
-
-    file.addDefault("messages.typeFilterAll", "&bType: &fAll");
-    file.addDefault("messages.typeFilterSpecific", "&bType: &f%s");
-    file.addDefault("messages.typeFilterLore", "&7Click to cycle type filter");
-    file.addDefault("messages.availableOnlyEnabled", "&bAvailable Only: &aYes");
-    file.addDefault("messages.availableOnlyDisabled", "&bAvailable Only: &7No");
-    file.addDefault("messages.sortByDefault", "&bSort By: &fDefault");
-    file.addDefault("messages.sortByName", "&bSort By: &fName");
-    file.addDefault("messages.sortByRecent", "&bSort By: &fRecently Weared");
-    file.addDefault("messages.type.HAT", "Hat");
-    file.addDefault("messages.type.HELMET", "Helmet");
-    file.addDefault("messages.type.CHESTPLATE", "Chestplate");
-    file.addDefault("messages.type.LEGGINGS", "Leggings");
-    file.addDefault("messages.type.BOOTS", "Boots");
-    file.addDefault("messages.type.BODY_COSMETIC", "Body Cosmetic");
-    file.addDefault("messages.type.ITEM_SKIN", "Item Skin");
-    file.addDefault("messages.type.HAT_BODY_COSMETIC", "Hat/Body");
-    file.addDefault("messages.type.CHESTPLATE_BODY_COSMETIC", "Chestplate/Body");
-    file.addDefault("messages.type.LEGGINGS_BODY_COSMETIC", "Leggings/Body");
-    file.addDefault("messages.type.BOOTS_BODY_COSMETIC", "Boots/Body");
-
-    colorPickerConfig.addDefaults(file);
+  protected void copySpecificConfig(AbstractGuiConfig loadedConfig) {
+    CosmeticsGuiConfig loaded = (CosmeticsGuiConfig) loadedConfig;
+    equipmentSlots = loaded.equipmentSlots;
+    presetSlots = loaded.presetSlots;
+    gridSlots = loaded.gridSlots;
+    selectedSlotIndex = loaded.selectedSlotIndex;
+    removeButtonIndex = loaded.removeButtonIndex;
+    unequipAllButtonIndex = loaded.unequipAllButtonIndex;
+    typeFilterButtonIndex = loaded.typeFilterButtonIndex;
+    availableFilterButtonIndex = loaded.availableFilterButtonIndex;
+    sortByButtonIndex = loaded.sortByButtonIndex;
+    previousPageSlot = loaded.previousPageSlot;
+    nextPageSlot = loaded.nextPageSlot;
+    slots = loaded.slots;
+    paintItemModelPath = loaded.paintItemModelPath;
+    colorPicker = loaded.colorPicker;
+    colorInput = loaded.colorInput;
+    colorPickerConfig.load(this);
   }
 
-  private void addDefaultEquipmentSlots(ConfigurationSection section) {
-    for (EquipmentSlotConfig slot : DEFAULT_EQUIPMENT_SLOTS) {
-      ConfigurationSection slotSection = section.getConfigurationSection(slot.key());
-      if (slotSection == null) {
-        slotSection = section.createSection(slot.key());
-      }
-      slotSection.addDefault("position", List.of(slot.row(), slot.col()));
-      slotSection.addDefault("type", slot.type().toString());
-      slotSection.addDefault("visible", slot.visible());
-      slotSection.addDefault("displayName", slot.displayName());
+  private void addMessageDefaults() {
+    Map<String, String> defaults = new LinkedHashMap<>();
+    defaults.put("selected", "&a&lSelected");
+    defaults.put("presetLoad", "&7Left-click to load");
+    defaults.put("presetReset", "&7Shift+Left-click to reset");
+    defaults.put("presetOverwrite", "&7Right-click to overwrite");
+    defaults.put("presetSave", "&7Right-click to save");
+    defaults.put("selectedSlot", "&eSelected: %s");
+    defaults.put("removeCosmetic", "&cRemove Cosmetic");
+    defaults.put("removeCosmeticLore", "&7Click to remove from %s");
+    defaults.put("unequipAll", "&cUnequip All");
+    defaults.put("unequipAllLore", "&7Click to remove all cosmetics");
+    defaults.put("selectSlotPrompt", "&eSelect a slot");
+    defaults.put("previousPage", "&7← Previous Page");
+    defaults.put("nextPage", "&7Next Page →");
+    defaults.put("presetSlotNone", "&8%s: None");
+    defaults.put("presetSlotCosmetic", "&7%s: &f%s");
+    defaults.put("presetSlotUnknown", "&8%s: Unknown");
+    defaults.put("typeFilterAll", "&bType: &fAll");
+    defaults.put("typeFilterSpecific", "&bType: &f%s");
+    defaults.put("typeFilterLore", "&7Click to cycle type filter");
+    defaults.put("availableOnlyEnabled", "&bAvailable Only: &aYes");
+    defaults.put("availableOnlyDisabled", "&bAvailable Only: &7No");
+    defaults.put("sortByDefault", "&bSort By: &fDefault");
+    defaults.put("sortByName", "&bSort By: &fName");
+    defaults.put("sortByRecent", "&bSort By: &fRecently Weared");
+    defaults.forEach(this::addMessageDefault);
+    for (ItemType type : ItemType.values()) {
+      addMessageDefault("type." + type, defaultTypeName(type));
     }
   }
 
-  @Override
-  protected void loadSpecificConfig(YamlFile file) {
-    equipmentSlots = loadEquipmentSlots(file);
-    presetSlots = file.getIntegerList("presetSlots").stream().mapToInt(Integer::intValue).toArray();
-    gridSlots = file.getIntegerList("gridSlots").stream().mapToInt(Integer::intValue).toArray();
-    selectedSlotIndex = file.getInt("selectedSlotIndex", DEFAULT_SELECTED_SLOT_INDEX);
-    removeButtonIndex = file.getInt("removeButtonIndex", DEFAULT_REMOVE_BUTTON_INDEX);
-    unequipAllButtonIndex = file.getInt("unequipAllButtonIndex", DEFAULT_UNEQUIP_ALL_BUTTON_INDEX);
-    typeFilterButtonIndex = file.getInt("typeFilterButtonIndex", DEFAULT_TYPE_FILTER_BUTTON_INDEX);
-    availableFilterButtonIndex =
-        file.getInt("availableFilterButtonIndex", DEFAULT_AVAILABLE_FILTER_BUTTON_INDEX);
-    sortByButtonIndex = file.getInt("sortByButtonIndex", DEFAULT_SORT_BY_BUTTON_INDEX);
-    previousPageSlot = file.getInt("previousPageSlot", DEFAULT_PREVIOUS_PAGE_SLOT);
-    nextPageSlot = file.getInt("nextPageSlot", DEFAULT_NEXT_PAGE_SLOT);
-
-    messageSelected = file.getString("messages.selected", "&a&lSelected");
-    messagePresetLoad = file.getString("messages.presetLoad", "&7Left-click to load");
-    messagePresetReset = file.getString("messages.presetReset", "&7Shift+Left-click to reset");
-    messagePresetOverwrite =
-        file.getString("messages.presetOverwrite", "&7Right-click to overwrite");
-    messagePresetSave = file.getString("messages.presetSave", "&7Right-click to save");
-    messageSelectedSlot = file.getString("messages.selectedSlot", "&eSelected: %s");
-    messageRemoveCosmetic = file.getString("messages.removeCosmetic", "&cRemove Cosmetic");
-    messageRemoveCosmeticLore =
-        file.getString("messages.removeCosmeticLore", "&7Click to remove from %s");
-    messageUnequipAll = file.getString("messages.unequipAll", "&cUnequip All");
-    messageUnequipAllLore =
-        file.getString("messages.unequipAllLore", "&7Click to remove all cosmetics");
-    messageSelectSlotPrompt = file.getString("messages.selectSlotPrompt", "&eSelect a slot");
-    messagePreviousPage = file.getString("messages.previousPage", "&7\u2190 Previous Page");
-    messageNextPage = file.getString("messages.nextPage", "&7Next Page \u2192");
-    messagePresetSlotNone = file.getString("messages.presetSlotNone", "&8%s: None");
-    messagePresetSlotCosmetic = file.getString("messages.presetSlotCosmetic", "&7%s: &f%s");
-    messagePresetSlotUnknown = file.getString("messages.presetSlotUnknown", "&8%s: Unknown");
-
-    messageTypeFilterAll = file.getString("messages.typeFilterAll", "&bType: &fAll");
-    messageTypeFilterSpecific = file.getString("messages.typeFilterSpecific", "&bType: &f%s");
-    messageTypeFilterLore =
-        file.getString("messages.typeFilterLore", "&7Click to cycle type filter");
-    messageAvailableOnlyEnabled =
-        file.getString("messages.availableOnlyEnabled", "&bAvailable Only: &aYes");
-    messageAvailableOnlyDisabled =
-        file.getString("messages.availableOnlyDisabled", "&bAvailable Only: &7No");
-    messageSortByDefault = file.getString("messages.sortByDefault", "&bSort By: &fDefault");
-    messageSortByName = file.getString("messages.sortByName", "&bSort By: &fName");
-    messageSortByRecent = file.getString("messages.sortByRecent", "&bSort By: &fRecently Weared");
-
-    typeDisplayNames.clear();
-    for (ItemType t : ItemType.values()) {
-      typeDisplayNames.put(t, file.getString("messages.type." + t, t.name()));
-    }
-
-    colorPickerConfig.load(file);
+  private static String defaultTypeName(ItemType type) {
+    return switch (type) {
+      case HAT -> "Hat";
+      case HELMET -> "Helmet";
+      case CHESTPLATE -> "Chestplate";
+      case LEGGINGS -> "Leggings";
+      case BOOTS -> "Boots";
+      case BODY_COSMETIC -> "Body Cosmetic";
+      case ITEM_SKIN -> "Item Skin";
+      case HAT_BODY_COSMETIC -> "Hat/Body";
+      case CHESTPLATE_BODY_COSMETIC -> "Chestplate/Body";
+      case LEGGINGS_BODY_COSMETIC -> "Leggings/Body";
+      case BOOTS_BODY_COSMETIC -> "Boots/Body";
+    };
   }
 
-  private List<EquipmentSlotConfig> loadEquipmentSlots(YamlFile file) {
-    ConfigurationSection section = file.getConfigurationSection("equipmentSlots");
-    if (section == null) {
-      return new ArrayList<>(DEFAULT_EQUIPMENT_SLOTS);
-    }
-
-    List<EquipmentSlotConfig> slots = new ArrayList<>();
-    for (String key : section.getKeys(false)) {
-      ConfigurationSection slotSection = section.getConfigurationSection(key);
-      if (slotSection == null) continue;
-
-      List<Integer> position = slotSection.getIntegerList("position");
-      int row = position.size() > 0 ? position.get(0) : 0;
-      int col = position.size() > 1 ? position.get(1) : 0;
-      String typeString = slotSection.getString("type", "HAT");
-      boolean visible = slotSection.getBoolean("visible", true);
-      String displayName = slotSection.getString("displayName", key);
-
-      ItemType type;
-      try {
-        type = ItemType.valueOf(typeString);
-      } catch (IllegalArgumentException e) {
-        ua.zefir.servercosmetics.ModInit.LOGGER.warn(
-            "Unknown ItemType '{}' in equipment slot config '{}', defaulting to HAT",
-            typeString,
-            key);
-        type = ItemType.HAT;
-      }
-
-      slots.add(new EquipmentSlotConfig(key, row, col, type, visible, displayName));
-    }
+  private static Map<String, EquipmentSlotData> defaultEquipmentSlots() {
+    Map<String, EquipmentSlotData> slots = new LinkedHashMap<>();
+    slots.put("head", new EquipmentSlotData(1, 3, ItemType.HAT, "Hat"));
+    slots.put("body", new EquipmentSlotData(2, 2, ItemType.BODY_COSMETIC, "Body Cosmetic"));
+    slots.put("chest", new EquipmentSlotData(2, 3, ItemType.CHESTPLATE, "Chestplate"));
+    slots.put("legs", new EquipmentSlotData(3, 3, ItemType.LEGGINGS, "Leggings"));
+    slots.put("feet", new EquipmentSlotData(4, 3, ItemType.BOOTS, "Boots"));
     return slots;
   }
 
   @Override
   public Component getGuiName() {
-    return GuiTextures.COSMETICS_MENU.apply(Utils.formatDisplayName(this.guiNameString));
+    return GuiTextures.COSMETICS_MENU.apply(Utils.formatDisplayName(guiName));
   }
 
   public ColorPickerConfig getColorPickerConfig() {
@@ -293,15 +173,39 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public List<EquipmentSlotConfig> getEquipmentSlots() {
-    return equipmentSlots;
+    List<EquipmentSlotConfig> result = new ArrayList<>();
+    equipmentSlots.forEach(
+        (key, data) -> {
+          int row = data.position.size() > 0 ? data.position.get(0) : 0;
+          int column = data.position.size() > 1 ? data.position.get(1) : 0;
+          ItemType type;
+          try {
+            type = data.type == null ? ItemType.HAT : ItemType.valueOf(data.type);
+          } catch (IllegalArgumentException exception) {
+            ModInit.LOGGER.warn(
+                "Unknown ItemType '{}' in equipment slot config '{}', defaulting to HAT",
+                data.type,
+                key);
+            type = ItemType.HAT;
+          }
+          result.add(
+              new EquipmentSlotConfig(
+                  key,
+                  row,
+                  column,
+                  type,
+                  data.visible,
+                  data.displayName == null ? key : data.displayName));
+        });
+    return result;
   }
 
   public int[] getPresetSlots() {
-    return presetSlots;
+    return presetSlots.stream().mapToInt(Integer::intValue).toArray();
   }
 
   public int[] getGridSlots() {
-    return gridSlots;
+    return gridSlots.stream().mapToInt(Integer::intValue).toArray();
   }
 
   public int getSelectedSlotIndex() {
@@ -316,80 +220,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     return unequipAllButtonIndex;
   }
 
-  public int getPreviousPageSlot() {
-    return previousPageSlot;
-  }
-
-  public int getNextPageSlot() {
-    return nextPageSlot;
-  }
-
-  public Component getMessageSelected() {
-    return Utils.formatDisplayName(messageSelected);
-  }
-
-  public Component getMessagePresetLoad() {
-    return Utils.formatDisplayName(messagePresetLoad);
-  }
-
-  public Component getMessagePresetReset() {
-    return Utils.formatDisplayName(messagePresetReset);
-  }
-
-  public Component getMessagePresetOverwrite() {
-    return Utils.formatDisplayName(messagePresetOverwrite);
-  }
-
-  public Component getMessagePresetSave() {
-    return Utils.formatDisplayName(messagePresetSave);
-  }
-
-  public Component getMessageSelectedSlot(String slotDisplayName) {
-    return Utils.formatDisplayName(String.format(messageSelectedSlot, slotDisplayName));
-  }
-
-  public Component getMessageRemoveCosmetic() {
-    return Utils.formatDisplayName(messageRemoveCosmetic);
-  }
-
-  public Component getMessageRemoveCosmeticLore(String slotDisplayName) {
-    return Utils.formatDisplayName(String.format(messageRemoveCosmeticLore, slotDisplayName));
-  }
-
-  public Component getMessageUnequipAll() {
-    return Utils.formatDisplayName(messageUnequipAll);
-  }
-
-  public Component getMessageUnequipAllLore() {
-    return Utils.formatDisplayName(messageUnequipAllLore);
-  }
-
-  public Component getMessageSelectSlotPrompt() {
-    return Utils.formatDisplayName(messageSelectSlotPrompt);
-  }
-
-  public Component getMessagePreviousPage() {
-    return Utils.formatDisplayName(messagePreviousPage);
-  }
-
-  public Component getMessageNextPage() {
-    return Utils.formatDisplayName(messageNextPage);
-  }
-
-  public Component getMessagePresetSlotNone(String slotDisplayName) {
-    return Utils.formatDisplayName(String.format(messagePresetSlotNone, slotDisplayName));
-  }
-
-  public Component getMessagePresetSlotCosmetic(
-      String slotDisplayName, String cosmeticDisplayName) {
-    return Utils.formatDisplayName(
-        String.format(messagePresetSlotCosmetic, slotDisplayName, cosmeticDisplayName));
-  }
-
-  public Component getMessagePresetSlotUnknown(String slotDisplayName) {
-    return Utils.formatDisplayName(String.format(messagePresetSlotUnknown, slotDisplayName));
-  }
-
   public int getTypeFilterButtonIndex() {
     return typeFilterButtonIndex;
   }
@@ -402,39 +232,186 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     return sortByButtonIndex;
   }
 
+  public int getPreviousPageSlot() {
+    return previousPageSlot;
+  }
+
+  public int getNextPageSlot() {
+    return nextPageSlot;
+  }
+
   public String getTypeDisplayName(ItemType type) {
-    return typeDisplayNames.getOrDefault(type, type.name());
+    return getMessage("type." + type, type.name());
+  }
+
+  public Component getMessageSelected() {
+    return message("selected", "&a&lSelected");
+  }
+
+  public Component getMessagePresetLoad() {
+    return message("presetLoad", "&7Left-click to load");
+  }
+
+  public Component getMessagePresetReset() {
+    return message("presetReset", "&7Shift+Left-click to reset");
+  }
+
+  public Component getMessagePresetOverwrite() {
+    return message("presetOverwrite", "&7Right-click to overwrite");
+  }
+
+  public Component getMessagePresetSave() {
+    return message("presetSave", "&7Right-click to save");
+  }
+
+  public Component getMessageSelectedSlot(String name) {
+    return formattedMessage("selectedSlot", "&eSelected: %s", name);
+  }
+
+  public Component getMessageRemoveCosmetic() {
+    return message("removeCosmetic", "&cRemove Cosmetic");
+  }
+
+  public Component getMessageRemoveCosmeticLore(String name) {
+    return formattedMessage("removeCosmeticLore", "&7Click to remove from %s", name);
+  }
+
+  public Component getMessageUnequipAll() {
+    return message("unequipAll", "&cUnequip All");
+  }
+
+  public Component getMessageUnequipAllLore() {
+    return message("unequipAllLore", "&7Click to remove all cosmetics");
+  }
+
+  public Component getMessageSelectSlotPrompt() {
+    return message("selectSlotPrompt", "&eSelect a slot");
+  }
+
+  public Component getMessagePreviousPage() {
+    return message("previousPage", "&7← Previous Page");
+  }
+
+  public Component getMessageNextPage() {
+    return message("nextPage", "&7Next Page →");
+  }
+
+  public Component getMessagePresetSlotNone(String name) {
+    return formattedMessage("presetSlotNone", "&8%s: None", name);
+  }
+
+  public Component getMessagePresetSlotCosmetic(String slotName, String cosmeticName) {
+    return formattedMessage("presetSlotCosmetic", "&7%s: &f%s", slotName, cosmeticName);
+  }
+
+  public Component getMessagePresetSlotUnknown(String name) {
+    return formattedMessage("presetSlotUnknown", "&8%s: Unknown", name);
   }
 
   public Component getMessageTypeFilterAll() {
-    return Utils.formatDisplayName(messageTypeFilterAll);
+    return message("typeFilterAll", "&bType: &fAll");
   }
 
   public Component getMessageTypeFilterSpecific(String typeName) {
-    return Utils.formatDisplayName(String.format(messageTypeFilterSpecific, typeName));
+    return formattedMessage("typeFilterSpecific", "&bType: &f%s", typeName);
   }
 
   public Component getMessageTypeFilterLore() {
-    return Utils.formatDisplayName(messageTypeFilterLore);
+    return message("typeFilterLore", "&7Click to cycle type filter");
   }
 
   public Component getMessageAvailableOnlyEnabled() {
-    return Utils.formatDisplayName(messageAvailableOnlyEnabled);
+    return message("availableOnlyEnabled", "&bAvailable Only: &aYes");
   }
 
   public Component getMessageAvailableOnlyDisabled() {
-    return Utils.formatDisplayName(messageAvailableOnlyDisabled);
+    return message("availableOnlyDisabled", "&bAvailable Only: &7No");
   }
 
   public Component getMessageSortByDefault() {
-    return Utils.formatDisplayName(messageSortByDefault);
+    return message("sortByDefault", "&bSort By: &fDefault");
   }
 
   public Component getMessageSortByName() {
-    return Utils.formatDisplayName(messageSortByName);
+    return message("sortByName", "&bSort By: &fName");
   }
 
   public Component getMessageSortByRecent() {
-    return Utils.formatDisplayName(messageSortByRecent);
+    return message("sortByRecent", "&bSort By: &fRecently Weared");
+  }
+
+  private Component message(String path, String fallback) {
+    return Utils.formatDisplayName(getMessage(path, fallback));
+  }
+
+  private Component formattedMessage(String path, String fallback, Object... values) {
+    return Utils.formatDisplayName(String.format(getMessage(path, fallback), values));
+  }
+
+  public static class EquipmentSlotData {
+    public List<Integer> position = new ArrayList<>(List.of(0, 0));
+    public String type = ItemType.HAT.name();
+    public boolean visible = true;
+    public String displayName;
+
+    public EquipmentSlotData() {}
+
+    private EquipmentSlotData(int row, int column, ItemType type, String displayName) {
+      position = new ArrayList<>(List.of(row, column));
+      this.type = type.name();
+      this.displayName = displayName;
+    }
+  }
+
+  public static class Slots {
+    public int colorInput = 28;
+    public int colorOutput = 34;
+    public List<Integer> color = new ArrayList<>(List.of(21, 22, 23, 30, 31, 32, 39, 40, 41));
+    public List<Integer> colorGradient = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6, 7));
+  }
+
+  public static class ColorPickerSettings {
+    public List<String> hexValues =
+        new ArrayList<>(
+            List.of(
+                "ff0000", "ff7700", "ffff00", "ff0099", "ffffff", "09ff00", "8800ff", "0000ff",
+                "00ffff"));
+    public String name = "Color Picker";
+    public int guiRows = 5;
+    public boolean replaceInventory = true;
+    public String carrierItem = "minecraft:leather_horse_armor";
+    public String defaultColor = "FFFFFF";
+    public float saturationAdjustmentValue = 20.0F;
+    public Saturation saturation = new Saturation();
+    public Brightness brightness = new Brightness();
+    public ConfirmMessages messages = new ConfirmMessages();
+  }
+
+  public static class Saturation {
+    public float initial = 100.0F;
+    public float minimum = 15.0F;
+    public float maximum = 100.0F;
+  }
+
+  public static class Brightness {
+    public float minimum = 0.1F;
+    public float maximum = 1.0F;
+  }
+
+  public static class ConfirmMessages {
+    public String confirm = "Click to Confirm";
+  }
+
+  public static class ColorInput {
+    public String signType = "minecraft:acacia_wall_sign";
+    public String signColor = "WHITE";
+    public List<String> textLines =
+        new ArrayList<>(List.of("Enter the color in", "HEX format", "Example: #FFFFFF"));
+    public ColorInputMessages messages = new ColorInputMessages();
+  }
+
+  public static class ColorInputMessages {
+    public String success = "&aColor successfully changed!";
+    public String error = "&cIncorrect color format!";
   }
 }

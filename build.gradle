@@ -50,6 +50,7 @@ dependencies {
     include(implementation("me.lucko:fabric-permissions-api:${project.fabric_permissions_api_version}"))
 
     include(implementation 'com.github.Carleslc.Simple-YAML:Simple-Yaml:1.8.4')
+    include(implementation 'blue.endless:jankson:1.2.3')
 
     include(implementation 'org.xerial:sqlite-jdbc:3.46.0.1')
     include(implementation 'com.j256.ormlite:ormlite-jdbc:6.1')

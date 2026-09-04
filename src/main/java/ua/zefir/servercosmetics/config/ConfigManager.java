@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
+import ua.zefir.servercosmetics.migration.ConfigMigration;
 
 public class ConfigManager {
 
@@ -20,6 +21,8 @@ public class ConfigManager {
 
   public static void registerConfigs() {
     RuntimeModelManager.clearRequestedModels();
+    ConfigMigration.migrate(MainConfig.SERVER_COSMETICS_DIR);
+    loadDemoConfigs();
     mainConfig.load();
     CustomItemRegistry.setLegacyMode(mainConfig.isLegacyMode());
     ITEM_SKINS_GUI_CONFIG.init();
@@ -76,7 +79,8 @@ public class ConfigManager {
 
   public static void loadDemoConfigs() {
     Path serverCosmeticsDir = MainConfig.SERVER_COSMETICS_DIR;
-    if (serverCosmeticsDir.resolve("config.yml").toFile().exists()) {
+    if (Files.exists(serverCosmeticsDir.resolve("config.json5"))
+        || Files.exists(serverCosmeticsDir.resolve("config.yml"))) {
       return;
     }
 

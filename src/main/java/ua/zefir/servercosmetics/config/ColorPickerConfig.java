@@ -15,14 +15,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
-import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class ColorPickerConfig {
 
-  private static final float DEFAULT_INITIAL_SATURATION = 100.0F;
   private static final float DEFAULT_MINIMUM_SATURATION = 15.0F;
   private static final float DEFAULT_MAXIMUM_SATURATION = 100.0F;
   private static final float DEFAULT_MINIMUM_BRIGHTNESS = 0.1F;
@@ -35,16 +33,16 @@ public class ColorPickerConfig {
   private int colorInputSlot;
   private int colorOutputSlot;
   private String[] colorHexValues;
-  private String colorPickerGUINameString;
+  private String colorPickerGuiName;
   private float saturationAdjustmentValue;
   private String signType;
   private String paintItemModelPath;
   private ItemStack paintItemStack;
   private DyeColor signColor;
   private List<String> textLines;
-  private String successMessageString;
-  private String errorMessageString;
-  private String confirmMessageString;
+  private String successMessage;
+  private String errorMessage;
+  private String confirmMessage;
   private float initialSaturation;
   private float minimumSaturation;
   private float maximumSaturation;
@@ -55,51 +53,17 @@ public class ColorPickerConfig {
   private boolean replaceInventory;
   private Item carrierItem;
 
-  public void addDefaults(YamlFile file) {
-    file.addDefault("slots.colorInput", 28);
-    file.addDefault("slots.colorOutput", 34);
-    file.addDefault("paintItemModelPath", "paint_button");
-    file.addDefault("slots.color", new int[] {21, 22, 23, 30, 31, 32, 39, 40, 41});
-    file.addDefault("slots.colorGradient", new int[] {1, 2, 3, 4, 5, 6, 7});
-    file.addDefault(
-        "colorPicker.hexValues",
-        new String[] {
-          "ff0000", "ff7700", "ffff00", "ff0099", "ffffff", "09ff00", "8800ff", "0000ff", "00ffff"
-        });
-    file.addDefault("colorPicker.name", "Color Picker");
-    file.addDefault("colorPicker.guiRows", DEFAULT_GUI_ROWS);
-    file.addDefault("colorPicker.replaceInventory", true);
-    file.addDefault("colorPicker.carrierItem", "minecraft:leather_horse_armor");
-    file.addDefault("colorPicker.defaultColor", "FFFFFF");
-    file.addDefault("colorPicker.saturationAdjustmentValue", 20.0F);
-    file.addDefault("colorPicker.saturation.initial", DEFAULT_INITIAL_SATURATION);
-    file.addDefault("colorPicker.saturation.minimum", DEFAULT_MINIMUM_SATURATION);
-    file.addDefault("colorPicker.saturation.maximum", DEFAULT_MAXIMUM_SATURATION);
-    file.addDefault("colorPicker.brightness.minimum", DEFAULT_MINIMUM_BRIGHTNESS);
-    file.addDefault("colorPicker.brightness.maximum", DEFAULT_MAXIMUM_BRIGHTNESS);
-    file.addDefault("colorPicker.messages.confirm", "Click to Confirm");
-    file.addDefault("colorInput.signType", "minecraft:acacia_wall_sign");
-    file.addDefault("colorInput.signColor", "WHITE");
-    file.addDefault(
-        "colorInput.textLines", List.of("Enter the color in", "HEX format", "Example: #FFFFFF"));
-    file.addDefault("colorInput.messages.success", "&aColor successfully changed!");
-    file.addDefault("colorInput.messages.error", "&cIncorrect color format!");
-  }
+  public void load(CosmeticsGuiConfig config) {
+    colorSlots = config.slots.color.stream().mapToInt(Integer::intValue).toArray();
+    colorGradientSlots = config.slots.colorGradient.stream().mapToInt(Integer::intValue).toArray();
+    colorInputSlot = config.slots.colorInput;
+    colorOutputSlot = config.slots.colorOutput;
+    colorHexValues = config.colorPicker.hexValues.toArray(new String[0]);
+    colorPickerGuiName = config.colorPicker.name;
+    saturationAdjustmentValue = config.colorPicker.saturationAdjustmentValue;
 
-  public void load(YamlFile file) {
-    colorSlots = file.getIntegerList("slots.color").stream().mapToInt(Integer::intValue).toArray();
-    colorGradientSlots =
-        file.getIntegerList("slots.colorGradient").stream().mapToInt(Integer::intValue).toArray();
-    colorInputSlot = file.getInt("slots.colorInput");
-    colorOutputSlot = file.getInt("slots.colorOutput");
-    colorHexValues = file.getStringList("colorPicker.hexValues").toArray(new String[0]);
-    colorPickerGUINameString = file.getString("colorPicker.name");
-    saturationAdjustmentValue =
-        (float) file.getDouble("colorPicker.saturationAdjustmentValue", 20.0);
-    minimumSaturation =
-        (float) file.getDouble("colorPicker.saturation.minimum", DEFAULT_MINIMUM_SATURATION);
-    maximumSaturation =
-        (float) file.getDouble("colorPicker.saturation.maximum", DEFAULT_MAXIMUM_SATURATION);
+    minimumSaturation = config.colorPicker.saturation.minimum;
+    maximumSaturation = config.colorPicker.saturation.maximum;
     if (minimumSaturation < 0.0F
         || maximumSaturation > 100.0F
         || minimumSaturation > maximumSaturation) {
@@ -107,14 +71,12 @@ public class ColorPickerConfig {
       minimumSaturation = DEFAULT_MINIMUM_SATURATION;
       maximumSaturation = DEFAULT_MAXIMUM_SATURATION;
     }
-    float configuredInitialSaturation =
-        (float) file.getDouble("colorPicker.saturation.initial", DEFAULT_INITIAL_SATURATION);
     initialSaturation =
-        Math.min(Math.max(configuredInitialSaturation, minimumSaturation), maximumSaturation);
-    minimumBrightness =
-        (float) file.getDouble("colorPicker.brightness.minimum", DEFAULT_MINIMUM_BRIGHTNESS);
-    maximumBrightness =
-        (float) file.getDouble("colorPicker.brightness.maximum", DEFAULT_MAXIMUM_BRIGHTNESS);
+        Math.min(
+            Math.max(config.colorPicker.saturation.initial, minimumSaturation), maximumSaturation);
+
+    minimumBrightness = config.colorPicker.brightness.minimum;
+    maximumBrightness = config.colorPicker.brightness.maximum;
     if (minimumBrightness < 0.0F
         || maximumBrightness > 1.0F
         || minimumBrightness > maximumBrightness) {
@@ -122,29 +84,27 @@ public class ColorPickerConfig {
       minimumBrightness = DEFAULT_MINIMUM_BRIGHTNESS;
       maximumBrightness = DEFAULT_MAXIMUM_BRIGHTNESS;
     }
-    defaultColor = parseDefaultColor(file.getString("colorPicker.defaultColor", "FFFFFF"));
-    guiRows = file.getInt("colorPicker.guiRows", DEFAULT_GUI_ROWS);
+
+    defaultColor = parseDefaultColor(config.colorPicker.defaultColor);
+    guiRows = config.colorPicker.guiRows;
     if (guiRows < 1 || guiRows > 6) {
       ModInit.LOGGER.warn("Invalid color picker guiRows '{}'; defaulting to 5.", guiRows);
       guiRows = DEFAULT_GUI_ROWS;
     }
-    replaceInventory = file.getBoolean("colorPicker.replaceInventory", true);
-    carrierItem = parseCarrierItem(file.getString("colorPicker.carrierItem"));
-    confirmMessageString = file.getString("colorPicker.messages.confirm", "Click to Confirm");
-
-    paintItemModelPath = file.getString("paintItemModelPath");
+    replaceInventory = config.colorPicker.replaceInventory;
+    carrierItem = parseCarrierItem(config.colorPicker.carrierItem);
+    confirmMessage = config.colorPicker.messages.confirm;
+    paintItemModelPath = config.paintItemModelPath;
+    paintItemStack = null;
     if (paintItemModelPath != null && !paintItemModelPath.isEmpty()) {
       RuntimeModelManager.requestItemModel(paintItemModelPath, true, defaultColor);
-      paintItemStack = null;
-    } else {
-      paintItemStack = null;
     }
 
-    signType = file.getString("colorInput.signType");
-    signColor = parseSignColor(file.getString("colorInput.signColor", "WHITE"));
-    textLines = file.getStringList("colorInput.textLines");
-    successMessageString = file.getString("colorInput.messages.success");
-    errorMessageString = file.getString("colorInput.messages.error");
+    signType = config.colorInput.signType;
+    signColor = parseSignColor(config.colorInput.signColor);
+    textLines = config.colorInput.textLines;
+    successMessage = config.colorInput.messages.success;
+    errorMessage = config.colorInput.messages.error;
   }
 
   private ItemStack createPaintItemStack(String modelPath) {
@@ -153,8 +113,9 @@ public class ColorPickerConfig {
       stack.set(DataComponents.ITEM_MODEL, id(modelPath));
       stack.set(DataComponents.DYED_COLOR, new DyedItemColor(defaultColor));
       return stack;
-    } catch (Exception e) {
-      ModInit.LOGGER.error("Failed to create color picker carrier for model '{}'.", modelPath, e);
+    } catch (Exception exception) {
+      ModInit.LOGGER.error(
+          "Failed to create color picker carrier for model '{}'.", modelPath, exception);
       return null;
     }
   }
@@ -177,19 +138,23 @@ public class ColorPickerConfig {
   private static Item parseCarrierItem(String itemId) {
     Identifier identifier = itemId == null ? null : Identifier.tryParse(itemId);
     Item item = identifier == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(identifier);
-    if (item == Items.AIR) {
-      ModInit.LOGGER.warn(
-          "Invalid color picker carrierItem '{}'; defaulting to minecraft:leather_horse_armor.",
-          itemId);
-      return Items.LEATHER_HORSE_ARMOR;
+    if (item != Items.AIR) {
+      return item;
     }
-    return item;
+    ModInit.LOGGER.warn(
+        "Invalid color picker carrierItem '{}'; defaulting to minecraft:leather_horse_armor.",
+        itemId);
+    return Items.LEATHER_HORSE_ARMOR;
   }
 
   private static DyeColor parseSignColor(String colorName) {
+    if (colorName == null) {
+      ModInit.LOGGER.warn("Missing signColor, defaulting to WHITE.");
+      return DyeColor.WHITE;
+    }
     try {
       return DyeColor.valueOf(colorName.toUpperCase());
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException exception) {
       ModInit.LOGGER.warn("Invalid signColor '{}', defaulting to WHITE.", colorName);
       return DyeColor.WHITE;
     }
@@ -216,7 +181,7 @@ public class ColorPickerConfig {
   }
 
   public Component getColorPickerGUIName() {
-    return Utils.formatDisplayName(colorPickerGUINameString);
+    return Utils.formatDisplayName(colorPickerGuiName);
   }
 
   public float getSaturationAdjustmentValue() {
@@ -267,7 +232,7 @@ public class ColorPickerConfig {
   }
 
   public Component getConfirmMessage() {
-    return Utils.formatDisplayName(confirmMessageString);
+    return Utils.formatDisplayName(confirmMessage);
   }
 
   public String getSignType() {
@@ -290,10 +255,10 @@ public class ColorPickerConfig {
   }
 
   public Component getSuccessColorChangeMessage() {
-    return Utils.formatDisplayName(successMessageString);
+    return Utils.formatDisplayName(successMessage);
   }
 
   public Component getErrorColorChangeMessage() {
-    return Utils.formatDisplayName(errorMessageString);
+    return Utils.formatDisplayName(errorMessage);
   }
 }

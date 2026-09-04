@@ -1,7 +1,7 @@
 TODO: Update docs to 1.21.10
 # Adding Cosmetics and Skins
 
-Cosmetics and item skins are defined as YAML files inside the `ServerCosmetics/` config directory. The filename (minus `.yml`) becomes the cosmetic/skin ID, which is used to reference its texture and model.
+Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/` config directory. The filename (minus `.json5`) becomes the cosmetic/skin ID, which is used to reference its texture and model.
 
 ## Cosmetic Types
 
@@ -15,25 +15,26 @@ Cosmetics and item skins are defined as YAML files inside the `ServerCosmetics/`
 
 ## Hats
 
-**File: `ServerCosmetics/Cosmetics/hats/top_hat.yml`**
-```yaml
-type: HAT
-material: minecraft:leather_horse_armor   # Use leather_horse_armor to make it dyeable via the color picker
-display-name: "&bFancy Paintable Hat"
-
-permission: "cosmetics.hat.top_hat"
+**File: `ServerCosmetics/Cosmetics/hats/top_hat.json5`**
+```json5
+{
+  type: "HAT",
+  material: "minecraft:leather_horse_armor", // Use leather_horse_armor to make it dyeable via the color picker
+  "display-name": "&bFancy Paintable Hat",
+  permission: "cosmetics.hat.top_hat",
+}
 ```
 
-**File: `ServerCosmetics/Cosmetics/hats/shogun.yml`**
-```yaml
-type: HAT
-material: PAPER          # Short form without namespace defaults to minecraft:
-display-name: "&bShogun"
-sortingPriority: 1        # Lower priority number = sorted first. Default 0 means no sorting (appears last).
-lore:
-  - "Some description"
-
-permission: "cosmetics.hat.shogun"
+**File: `ServerCosmetics/Cosmetics/hats/shogun.json5`**
+```json5
+{
+  type: "HAT",
+  material: "PAPER", // Short form without namespace defaults to minecraft:
+  "display-name": "&bShogun",
+  sortingPriority: 1, // Lower priority number = sorted first. Default 0 means no sorting (appears last).
+  lore: ["Some description"],
+  permission: "cosmetics.hat.shogun",
+}
 ```
 
 ### Fields
@@ -53,14 +54,14 @@ When `material` is `minecraft:leather_horse_armor`, clicking the cosmetic in the
 
 Armor cosmetics ride on vanilla chainmail armor items using `ArmorTrim` overlays. Because of this, **you do not specify `material`** — it is automatically set to the corresponding chainmail armor piece.
 
-**File: `ServerCosmetics/Cosmetics/armor/flamebringer_helmet.yml`**
-```yaml
-type: HELMET
-display-name: "<color #FF5555>Flame Bringer"
-lore:
-  - "<white>Author: <blue>Myllyd_Ogoy"
-
-permission: "cosmetics.armor.flamebringer"
+**File: `ServerCosmetics/Cosmetics/armor/flamebringer_helmet.json5`**
+```json5
+{
+  type: "HELMET",
+  "display-name": "<color #FF5555>Flame Bringer",
+  lore: ["<white>Author: <blue>Myllyd_Ogoy"],
+  permission: "cosmetics.armor.flamebringer",
+}
 ```
 
 ### Texture naming convention
@@ -77,40 +78,43 @@ ServerCosmetics/Assets/textures/armor/
 └── flamebringer_layer_2.png        (armor on body — lower/legs)
 ```
 
-The `_layer_1` / `_layer_2` textures are used as trim pattern textures on chainmail armor. Config filenames must follow: `<name>_<armortype>.yml` (e.g. `flamebringer_helmet.yml`.
+The `_layer_1` / `_layer_2` textures are used as trim pattern textures on chainmail armor. Config filenames must follow: `<name>_<armortype>.json5` (e.g. `flamebringer_helmet.json5`.
 
 ### Armor types
 
-`HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS` — each requires its own `.yml` file.
+`HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS` — each requires its own `.json5` file.
 
 ## Body Cosmetics
 
 Body cosmetics are rendered as invisible passenger entities on the player.
 
-**File: `ServerCosmetics/Cosmetics/body/body_cosmetic.yml`**
-```yaml
-type: BODY_COSMETIC
-material: PAPER
-display-name: "<blue>Body cosmetic"
-lore:
-  - "Some description"
+**File: `ServerCosmetics/Cosmetics/body/body_cosmetic.json5`**
+```json5
+{
+  type: "BODY_COSMETIC",
+  material: "PAPER",
+  "display-name": "<blue>Body cosmetic",
+  lore: ["Some description"],
 
-# Body cosmetic model options (all default to false)
-isMirrored: true        # Mirror the model (flip 180° on Y axis)
-autoAlignment: true     # Auto-position the model on the player body
-offsetWhenSneaking: true # Apply a Y-offset when player is sneaking
-autoscale: true          # Auto-scale the model to fit the player
+  // Body cosmetic model options (all default to false)
+  isMirrored: true, // Mirror the model (flip 180° on Y axis)
+  autoAlignment: true, // Auto-position the model on the player body
+  offsetWhenSneaking: true, // Apply a Y-offset when player is sneaking
+  autoscale: true, // Auto-scale the model to fit the player
 
-rendering:
-  normal:
-    rotation: [0, -180, 0]
-    translation: [0, -56.5, 2.15]
-  sneaking:
-    rotation: [-28, -180, 0]
-    translation: [0, -56.5, 4.15]
-  scale: [1.45, 1.45, 1.45]
-
-permission: "cosmetics.body.body_cosmetic"
+  rendering: {
+    normal: {
+      rotation: [0, -180, 0],
+      translation: [0, -56.5, 2.15],
+    },
+    sneaking: {
+      rotation: [-28, -180, 0],
+      translation: [0, -56.5, 4.15],
+    },
+    scale: [1.45, 1.45, 1.45],
+  },
+  permission: "cosmetics.body.body_cosmetic",
+}
 ```
 
 ### Body cosmetic sub-types
@@ -123,7 +127,7 @@ permission: "cosmetics.body.body_cosmetic"
 
 ### Sneaking models
 
-Body cosmetics use a generated model with the `_sneaking` suffix. For `body_cosmetic.yml`, the generated resource-pack paths are:
+Body cosmetics use a generated model with the `_sneaking` suffix. For `body_cosmetic.json5`, the generated resource-pack paths are:
 
 ```
 ServerCosmetics/Assets/models/item/
@@ -137,28 +141,26 @@ The sneaking model is generated from the standing model. The `rendering` vectors
 
 Item skins override the appearance of vanilla items (like swords, axes, etc.) for players who have the skin equipped. Unlike cosmetics, item skins do **not** have a `type` field.
 
-**File: `ServerCosmetics/ItemSkins/swords/sword_ruby.yml`**
-```yaml
-material: netherite_sword       # Can be a single item or a list (see below)
-display-name: "&dRuby Sword"
-
-permission: "itemskins.sword.sword_ruby"
+**File: `ServerCosmetics/ItemSkins/swords/sword_ruby.json5`**
+```json5
+{
+  material: "netherite_sword", // Can be a single item or a list (see below)
+  "display-name": "&dRuby Sword",
+  permission: "itemskins.sword.sword_ruby",
+}
 ```
 
 ### Multi-material skins
 
 A single skin can apply to multiple item types:
 
-```yaml
-material:
-  - minecraft:diamond_sword
-  - minecraft:netherite_sword
-display-name: "&cFlaming Sword Skin"
-lore:
-  - "A Sword"
-  - ""
-  - "<red>Makes your sword hot!"
-permission: "servercosmetics.skin.flaming_sword"
+```json5
+{
+  material: ["minecraft:diamond_sword", "minecraft:netherite_sword"],
+  "display-name": "&cFlaming Sword Skin",
+  lore: ["A Sword", "", "<red>Makes your sword hot!"],
+  permission: "servercosmetics.skin.flaming_sword",
+}
 ```
 
 When `material` is a list, each material gets its own internal ID (`<filename>_<material>`), e.g. `flaming_sword_minecraft:diamond_sword`. Textures/models must match each generated ID.
@@ -213,9 +215,9 @@ Files can technically be placed in any subdirectory of `Assets/` — the mod sca
 
 ### Texture/model naming
 
-The cosmetic/skin ID (YAML filename without `.yml`) must match the texture and model filenames. For example:
-- `top_hat.yml` expects `top_hat.png` and `top_hat.json` in the Asset directories.
-- Armor set `flamebringer_helmet.yml` expects `flamebringer_helmet.png`, plus the shared `flamebringer_layer_1.png` / `flamebringer_layer_2.png`.
+The cosmetic/skin ID (JSON5 filename without `.json5`) must match the texture and model filenames. For example:
+- `top_hat.json5` expects `top_hat.png` and `top_hat.json` in the Asset directories.
+- Armor set `flamebringer_helmet.json5` expects `flamebringer_helmet.png`, plus the shared `flamebringer_layer_1.png` / `flamebringer_layer_2.png`.
 
 ### Model JSON format
 

@@ -3,7 +3,6 @@ package ua.zefir.servercosmetics.config;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
-import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
 import ua.zefir.servercosmetics.util.Utils;
 
@@ -19,10 +18,12 @@ public class ItemSkinsGuiConfig extends AbstractGuiConfig {
               4,
               List.of("<dark_red>Click on the item in your inventory below.", "", "", "")));
 
-  private int itemSlot;
+  public Slots slots = new Slots();
 
   public ItemSkinsGuiConfig() {
-    super("ItemSkinsGUI.yml");
+    super("ItemSkinsGUI.json5");
+    permissions.openGui = "servercosmetics.gui.itemskins";
+    addButtonDefaults(ITEM_SKINS_BUTTONS);
   }
 
   @Override
@@ -32,27 +33,25 @@ public class ItemSkinsGuiConfig extends AbstractGuiConfig {
   }
 
   @Override
-  protected String getGuiConfigHeader() {
-    return "ItemSkins GUI Config File";
+  protected AbstractGuiConfig loadConfig() {
+    return Json5ConfigStore.load(configFilePath, ItemSkinsGuiConfig.class, ItemSkinsGuiConfig::new);
   }
 
   @Override
-  protected void addSpecificDefaults(YamlFile file) {
-    file.addDefault("slots.itemSlot", 4);
-    file.addDefault("permissions.openGui", "servercosmetics.gui.itemskins");
-  }
-
-  @Override
-  protected void loadSpecificConfig(YamlFile file) {
-    itemSlot = file.getInt("slots.itemSlot");
+  protected void copySpecificConfig(AbstractGuiConfig loaded) {
+    slots = ((ItemSkinsGuiConfig) loaded).slots;
   }
 
   @Override
   public Component getGuiName() {
-    return GuiTextures.ITEM_SKINS_MENU.apply(Utils.formatDisplayName(this.guiNameString));
+    return GuiTextures.ITEM_SKINS_MENU.apply(Utils.formatDisplayName(guiName));
   }
 
   public int getItemSlot() {
-    return itemSlot;
+    return slots.itemSlot;
+  }
+
+  public static class Slots {
+    public int itemSlot = 4;
   }
 }

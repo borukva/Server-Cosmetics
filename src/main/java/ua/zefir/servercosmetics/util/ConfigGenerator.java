@@ -11,8 +11,9 @@ import java.util.Locale;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.ModInit;
+import ua.zefir.servercosmetics.config.Json5ConfigStore;
+import ua.zefir.servercosmetics.data.CustomItemDefinition;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.data.ItemType;
 
@@ -78,7 +79,7 @@ public class ConfigGenerator {
     Path outputDir = SERVER_COSMETICS_DIR.resolve("Cosmetics/generated");
     ensureDirectoryExists(outputDir);
 
-    Path configFile = outputDir.resolve(cosmeticId + ".yml");
+    Path configFile = outputDir.resolve(cosmeticId + ".json5");
     if (Files.exists(configFile)) {
       return false;
     }
@@ -87,14 +88,13 @@ public class ConfigGenerator {
     String displayName = prettifyName(cosmeticId);
     String permission = String.format("%s.cosmetics.%s", ModInit.MOD_ID, cosmeticId);
 
-    YamlFile yamlFile = new YamlFile(configFile.toAbsolutePath().toString());
     try {
-      yamlFile.createNewFile(false);
-      yamlFile.addDefault("type", inferredType.toString());
-      yamlFile.addDefault("display-name", displayName);
-      yamlFile.addDefault("lore", List.of(""));
-      yamlFile.addDefault("permission", permission);
-      yamlFile.save();
+      CustomItemDefinition definition = new CustomItemDefinition();
+      definition.type = inferredType.toString();
+      definition.displayName = displayName;
+      definition.lore = List.of("");
+      definition.permission = permission;
+      Json5ConfigStore.write(configFile, Json5ConfigStore.toObject(definition, configFile));
       ModInit.LOGGER.info("Generated new cosmetic definition: " + configFile.getFileName());
       return true;
     } catch (IOException e) {

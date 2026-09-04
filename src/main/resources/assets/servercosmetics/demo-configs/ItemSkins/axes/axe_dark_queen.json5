@@ -1,0 +1,5 @@
+{
+  material: "netherite_axe",
+  "display-name": "&dDark Aueen Axe",
+  permission: "itemskins.axe.axe_dark_queen",
+}

@@ -1,7 +1,0 @@
-type: HAT
-material: PAPER
-display-name: "&bShogun"
-
-sortingPriority: 1
-
-permission: "cosmetics.hat.shogun"

@@ -3,16 +3,15 @@ package ua.zefir.servercosmetics.data;
 import static ua.zefir.servercosmetics.ModInit.id;
 import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.ConfigManager;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
+import ua.zefir.servercosmetics.config.Json5ConfigStore;
 import ua.zefir.servercosmetics.config.MainConfig;
 import ua.zefir.servercosmetics.util.ItemBuilder;
 import ua.zefir.servercosmetics.util.Utils;
@@ -72,9 +71,10 @@ public class CustomItemRegistry {
   }
 
   private static void processItemFile(Path filePath, String itemPropertiesRootNode)
-      throws IOException {
-    YamlFile yamlFile = new YamlFile(filePath.toAbsolutePath().toString());
-    yamlFile.load();
+      throws Exception {
+    CustomItemDefinition definition =
+        Json5ConfigStore.fromObject(
+            Json5ConfigStore.loadObject(filePath), CustomItemDefinition.class);
 
     String fileName = filePath.getFileName().toString();
     String itemId = fileName.substring(0, fileName.lastIndexOf('.'));
@@ -85,11 +85,11 @@ public class CustomItemRegistry {
             .replace("_leggings", "_legs")
             .replace("_boots", "_feet");
 
-    String typeStr = yamlFile.getString("type");
+    String typeStr = definition.type;
     boolean isItemSkin =
         typeStr == null || ItemType.valueOf(typeStr.toUpperCase()) == ItemType.ITEM_SKIN;
 
-    String permission = yamlFile.getString("permission");
+    String permission = definition.permission;
     if (permission == null || permission.isEmpty()) {
       //            ModInit.LOGGER.error("Error loading {}: 'permission' not defined.", fileName);
       if (isItemSkin) {
@@ -100,23 +100,19 @@ public class CustomItemRegistry {
     }
 
     if (isItemSkin) {
-      loadItemSkin(yamlFile, itemId, permission, fileName);
+      loadItemSkin(definition, itemId, permission, fileName);
     } else {
-      loadCosmetic(yamlFile, itemId, permission, fileName, itemPropertiesRootNode, typeStr);
+      loadCosmetic(definition, itemId, permission, fileName, itemPropertiesRootNode, typeStr);
     }
   }
 
   private static void loadItemSkin(
-      YamlFile yaml, String itemId, String permission, String fileName) {
-    Component displayName = parseDisplayName(yaml, ItemType.ITEM_SKIN, fileName, null);
-    List<Component> lore = parseLore(yaml, ItemType.ITEM_SKIN, null);
-    boolean dyeable = yaml.getBoolean("dyeable", yaml.getBoolean("dyable", false));
-    int sortingPriority = yaml.getInt("sortingPriority", 0);
-
-    List<String> targetMaterials = yaml.getStringList("material");
-    if (targetMaterials.isEmpty()) {
-      Optional.ofNullable(yaml.getString("material")).ifPresent(targetMaterials::add);
-    }
+      CustomItemDefinition definition, String itemId, String permission, String fileName) {
+    Component displayName = parseDisplayName(definition, ItemType.ITEM_SKIN, fileName);
+    List<Component> lore = parseLore(definition, ItemType.ITEM_SKIN);
+    boolean dyeable = definition.isDyeable();
+    int sortingPriority = definition.sortingPriority;
+    List<String> targetMaterials = definition.materials();
 
     if (targetMaterials.isEmpty()) {
       ModInit.LOGGER.error(
@@ -152,19 +148,19 @@ public class CustomItemRegistry {
   }
 
   private static void loadCosmetic(
-      YamlFile yaml,
+      CustomItemDefinition definition,
       String itemId,
       String permission,
       String fileName,
       String itemPropertiesRootNode,
       String typeStr) {
     ItemType type = ItemType.valueOf(typeStr.toUpperCase());
-    Component displayName = parseDisplayName(yaml, type, fileName, itemPropertiesRootNode);
-    List<Component> lore = parseLore(yaml, type, itemPropertiesRootNode);
-    boolean dyeable = yaml.getBoolean("dyeable", yaml.getBoolean("dyable", false));
-    int sortingPriority = yaml.getInt("sortingPriority", 0);
+    Component displayName = parseDisplayName(definition, type, fileName);
+    List<Component> lore = parseLore(definition, type);
+    boolean dyeable = definition.isDyeable();
+    int sortingPriority = definition.sortingPriority;
 
-    String baseItemMaterial = parseBaseMaterial(yaml, type, itemPropertiesRootNode);
+    String baseItemMaterial = parseBaseMaterial(definition, type, itemPropertiesRootNode);
     if (baseItemMaterial == null) {
       ModInit.LOGGER.debug(
           "'material' not defined in cosmetic {}, using paper as fallback", fileName);
@@ -184,7 +180,7 @@ public class CustomItemRegistry {
 
     CustomItemEntry entry =
         createCosmeticEntry(
-            yaml,
+            definition,
             itemId,
             permission,
             displayName,
@@ -197,7 +193,7 @@ public class CustomItemRegistry {
   }
 
   private static CustomItemEntry createCosmeticEntry(
-      YamlFile yaml,
+      CustomItemDefinition definition,
       String itemId,
       String permission,
       Component displayName,
@@ -209,7 +205,7 @@ public class CustomItemRegistry {
     BodyCosmeticsData bodyData;
     return switch (type) {
       case BODY_COSMETIC -> {
-        bodyData = createBodyCosmeticsData(yaml, itemId, type);
+        bodyData = createBodyCosmeticsData(definition, itemId, type);
         yield new CustomItemEntry(
             itemId,
             permission,
@@ -225,7 +221,7 @@ public class CustomItemRegistry {
           CHESTPLATE_BODY_COSMETIC,
           LEGGINGS_BODY_COSMETIC,
           BOOTS_BODY_COSMETIC -> {
-        bodyData = createBodyCosmeticsData(yaml, itemId, type);
+        bodyData = createBodyCosmeticsData(definition, itemId, type);
         yield new CustomItemEntry(
             itemId,
             permission,
@@ -262,52 +258,71 @@ public class CustomItemRegistry {
     };
   }
 
-  /** Creates a BodyCosmeticsData object from YAML properties. */
+  /** Creates a BodyCosmeticsData object from configuration properties. */
   private static BodyCosmeticsData createBodyCosmeticsData(
-      YamlFile yaml, String itemId, ItemType type) {
-    boolean mirrored = yaml.getBoolean("isMirrored", false);
-    boolean autoAlignment = yaml.getBoolean("autoAlignment", false);
-    boolean autoscale = yaml.getBoolean("autoscale", false);
+      CustomItemDefinition definition, String itemId, ItemType type) {
+    boolean mirrored = definition.isMirrored;
+    boolean autoAlignment = definition.autoAlignment;
+    boolean autoscale = definition.autoscale;
     return new BodyCosmeticsData(
         id("item/" + itemId + "_sneaking"),
-        yaml.getBoolean("offsetWhenSneaking", false),
+        definition.offsetWhenSneaking,
         loadVector(
-            yaml, "rendering.normal.rotation", mirrored ? List.of(0, -180, 0) : null, itemId),
+            definition, "rendering.normal.rotation", mirrored ? List.of(0, -180, 0) : null, itemId),
         loadVector(
-            yaml,
+            definition,
             "rendering.normal.translation",
             autoAlignment ? getDefaultNormalTranslation(type) : null,
             itemId),
         loadVector(
-            yaml,
+            definition,
             "rendering.sneaking.rotation",
             mirrored ? List.of(-28, -180, 0) : List.of(-28, 0, 0),
             itemId),
         loadVector(
-            yaml,
+            definition,
             "rendering.sneaking.translation",
             autoAlignment ? getDefaultSneakingTranslation(type) : null,
             itemId),
-        loadVector(yaml, "rendering.scale", autoscale ? List.of(1.45, 1.45, 1.45) : null, itemId));
+        loadVector(
+            definition, "rendering.scale", autoscale ? List.of(1.45, 1.45, 1.45) : null, itemId));
   }
 
   private static List<Number> loadVector(
-      YamlFile yaml, String path, List<Number> fallback, String itemId) {
-    if (!yaml.isSet(path)) {
+      CustomItemDefinition definition, String path, List<Number> fallback, String itemId) {
+    List<Double> configured =
+        definition.rendering == null
+            ? null
+            : switch (path) {
+              case "rendering.normal.rotation" ->
+                  definition.rendering.normal == null ? null : definition.rendering.normal.rotation;
+              case "rendering.normal.translation" ->
+                  definition.rendering.normal == null
+                      ? null
+                      : definition.rendering.normal.translation;
+              case "rendering.sneaking.rotation" ->
+                  definition.rendering.sneaking == null
+                      ? null
+                      : definition.rendering.sneaking.rotation;
+              case "rendering.sneaking.translation" ->
+                  definition.rendering.sneaking == null
+                      ? null
+                      : definition.rendering.sneaking.translation;
+              case "rendering.scale" -> definition.rendering.scale;
+              default -> null;
+            };
+    if (configured == null) {
       return fallback;
     }
-
-    List<?> configured = yaml.getList(path);
-    if (configured == null || configured.isEmpty()) {
+    if (configured.isEmpty()) {
       return null;
     }
-    if (configured.size() != 3
-        || configured.stream().anyMatch(value -> !(value instanceof Number))) {
+    if (configured.size() != 3) {
       ModInit.LOGGER.warn(
           "Cosmetic {} has invalid '{}'; expected a list of three numbers.", itemId, path);
       return fallback;
     }
-    return configured.stream().map(value -> (Number) value).toList();
+    return new ArrayList<>(configured);
   }
 
   private static List<Number> getDefaultNormalTranslation(ItemType type) {
@@ -329,20 +344,18 @@ public class CustomItemRegistry {
   }
 
   private static Component parseDisplayName(
-      YamlFile yaml, ItemType type, String fileName, String itemPropertiesRootNode) {
+      CustomItemDefinition definition, ItemType type, String fileName) {
     String name;
     if (type == ItemType.ITEM_SKIN) {
-      name = yaml.getString("display-name");
-      if (legacyMode && name == null) {
-        name = yaml.getString("available-item.display-name");
+      name = definition.displayName;
+      if (legacyMode && name == null && definition.availableItem != null) {
+        name = definition.availableItem.displayName;
       }
     } else {
-      name =
-          Optional.ofNullable(yaml.getString("display-name"))
-              .orElse(
-                  itemPropertiesRootNode != null
-                      ? yaml.getString(itemPropertiesRootNode + ".display-name")
-                      : null);
+      name = definition.displayName;
+      if (name == null && definition.cosmeticItem != null) {
+        name = definition.cosmeticItem.displayName;
+      }
     }
 
     if (name == null) {
@@ -353,35 +366,30 @@ public class CustomItemRegistry {
     return Utils.formatDisplayName(name);
   }
 
-  private static List<Component> parseLore(
-      YamlFile yaml, ItemType type, String itemPropertiesRootNode) {
-    List<String> loreStrings;
+  private static List<Component> parseLore(CustomItemDefinition definition, ItemType type) {
+    List<String> loreStrings = definition.lore == null ? List.of() : definition.lore;
     if (type == ItemType.ITEM_SKIN) {
-      loreStrings = yaml.getStringList("lore");
-      if (legacyMode && loreStrings.isEmpty()) {
-        loreStrings = yaml.getStringList("available-item.lore");
+      if (legacyMode && loreStrings.isEmpty() && definition.availableItem != null) {
+        loreStrings =
+            definition.availableItem.lore == null ? List.of() : definition.availableItem.lore;
       }
-    } else {
-      loreStrings = yaml.getStringList("lore");
-      if (loreStrings.isEmpty()
-          && itemPropertiesRootNode != null
-          && yaml.isList(itemPropertiesRootNode + ".lore")) {
-        loreStrings = yaml.getStringList(itemPropertiesRootNode + ".lore");
-      }
+    } else if (loreStrings.isEmpty() && definition.cosmeticItem != null) {
+      loreStrings = definition.cosmeticItem.lore == null ? List.of() : definition.cosmeticItem.lore;
     }
     return loreStrings.stream().map(Utils::formatDisplayName).toList();
   }
 
   private static String parseBaseMaterial(
-      YamlFile yaml, ItemType type, String itemPropertiesRootNode) {
+      CustomItemDefinition definition, ItemType type, String itemPropertiesRootNode) {
     return switch (type) {
       case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "leather_" + type.name().toLowerCase();
-      default ->
-          Optional.ofNullable(yaml.getString("material"))
-              .orElse(
-                  itemPropertiesRootNode != null
-                      ? yaml.getString(itemPropertiesRootNode + ".material")
-                      : null);
+      default -> {
+        List<String> materials = definition.materials();
+        if (materials.isEmpty() && itemPropertiesRootNode != null) {
+          materials = definition.legacyCosmeticMaterials();
+        }
+        yield materials.isEmpty() ? null : materials.getFirst();
+      }
     };
   }
 

@@ -2,18 +2,20 @@ package ua.zefir.servercosmetics.config;
 
 import static ua.zefir.servercosmetics.ModInit.id;
 
-import java.io.IOException;
+import blue.endless.jankson.JsonObject;
+import blue.endless.jankson.JsonPrimitive;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
-import org.simpleyaml.configuration.ConfigurationSection;
-import org.simpleyaml.configuration.comments.format.YamlCommentFormat;
-import org.simpleyaml.configuration.file.YamlFile;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.util.Utils;
@@ -59,101 +61,98 @@ public abstract class AbstractGuiConfig {
               -1,
               List.of()));
 
-  protected final Path configFilePath;
-  protected YamlFile yamlFile;
+  public String guiName = "Default GUI Name";
+  public List<Integer> displaySlots = new ArrayList<>(DEFAULT_DISPLAY_SLOTS);
+  public Permissions permissions = new Permissions();
+  public JsonObject messages = new JsonObject();
+  public boolean replaceInventory;
+  public List<String> disabledFilters = new ArrayList<>();
+  public int guiRows = 6;
+  public JsonObject buttons = new JsonObject();
 
-  protected String guiNameString;
-  protected int[] displaySlots;
-  protected String permissionOpenGui;
-  protected String messageUnlockedString;
-  protected String messageLockedString;
-  protected boolean replaceInventory;
-  protected List<String> disabledFilters;
-  protected MenuType<ChestMenu> screenHandlerType;
-
-  protected final Map<String, ButtonConfig> navigationButtons = new HashMap<>();
+  protected transient Path configFilePath;
+  protected transient MenuType<ChestMenu> screenHandlerType;
+  protected final transient Map<String, ButtonConfig> navigationButtons = new HashMap<>();
 
   protected AbstractGuiConfig(String configFileName) {
-    this.configFilePath = MainConfig.SERVER_COSMETICS_DIR.resolve(configFileName);
+    configFilePath = MainConfig.SERVER_COSMETICS_DIR.resolve(configFileName);
+    messages.put("unlocked", new JsonPrimitive("&a(Unlocked)"));
+    messages.put("locked", new JsonPrimitive("&c(Locked)"));
+    addButtonDefaults(COMMON_BUTTONS);
   }
 
-  public void init() {
-    this.yamlFile = new YamlFile(configFilePath.toAbsolutePath().toString());
-    try {
-      yamlFile.createOrLoadWithComments();
-      setupDefaultConfig(yamlFile);
-      yamlFile.loadWithComments();
+  public final void init() {
+    AbstractGuiConfig loaded = loadConfig();
+    copyCommonConfig(loaded);
+    copySpecificConfig(loaded);
+    loadGuiSize(guiRows);
+    navigationButtons.clear();
+    loadAllNavigationButtons();
+  }
 
-      loadCommonConfig(yamlFile);
-      loadSpecificConfig(yamlFile);
-      loadAllNavigationButtons(yamlFile);
-
-    } catch (IOException e) {
-      throw new RuntimeException(
-          "Failed to create or load " + configFilePath.getFileName().toString(), e);
+  protected final void addButtonDefaults(List<ButtonDefinition> definitions) {
+    for (ButtonDefinition definition : definitions) {
+      JsonObject parent = buttons;
+      String[] path = definition.key().split("\\.");
+      for (int index = 0; index < path.length - 1; index++) {
+        JsonObject child = parent.getObject(path[index]);
+        if (child == null) {
+          child = new JsonObject();
+          parent.put(path[index], child);
+        }
+        parent = child;
+      }
+      parent.put(
+          path[path.length - 1],
+          Json5ConfigStore.toObject(ButtonData.from(definition), configFilePath));
     }
   }
 
-  private void setupDefaultConfig(YamlFile file) {
-    file.setCommentFormat(YamlCommentFormat.PRETTY);
-    file.options()
-        .headerFormatter()
-        .prefixFirst("###############################")
-        .commentPrefix("## ")
-        .commentSuffix(" ##")
-        .suffixLast("###############################");
-    file.setHeader(getGuiConfigHeader());
-
-    addCommonDefaults(file);
-    addSpecificDefaults(file);
-
-    ConfigurationSection buttonsSection = file.getConfigurationSection("buttons");
-    if (buttonsSection == null) {
-      buttonsSection = file.createSection("buttons");
+  protected final void addMessageDefault(String path, String value) {
+    String[] parts = path.split("\\.");
+    JsonObject parent = messages;
+    for (int index = 0; index < parts.length - 1; index++) {
+      JsonObject child = parent.getObject(parts[index]);
+      if (child == null) {
+        child = new JsonObject();
+        parent.put(parts[index], child);
+      }
+      parent = child;
     }
-    addDefaultButtons(buttonsSection);
-
-    try {
-      file.save();
-    } catch (IOException e) {
-      throw new RuntimeException(
-          "Failed to save default yml configuration for " + file.getFilePath(), e);
-    }
+    parent.put(parts[parts.length - 1], new JsonPrimitive(value));
   }
 
-  private void loadCommonConfig(YamlFile file) {
-    this.guiNameString = file.getString("guiName");
-    this.displaySlots =
-        file.getIntegerList("displaySlots").stream().mapToInt(Integer::intValue).toArray();
-    this.permissionOpenGui = file.getString("permissions.openGui");
-    this.messageUnlockedString = file.getString("messages.unlocked");
-    this.messageLockedString = file.getString("messages.locked");
-    this.replaceInventory = file.getBoolean("replaceInventory");
-    this.disabledFilters = file.getStringList("disabledFilters");
-
-    loadGuiSize(file.getInt("guiRows", 6));
+  protected final String getMessage(String path, String fallback) {
+    String value = messages.recursiveGet(String.class, path);
+    return value == null ? fallback : value;
   }
 
-  private void addCommonDefaults(YamlFile file) {
-    file.addDefault("guiName", "Default GUI Name");
-    file.addDefault("displaySlots", DEFAULT_DISPLAY_SLOTS);
-    file.addDefault("messages.unlocked", "&a(Unlocked)");
-    file.addDefault("messages.locked", "&c(Locked)");
-    file.addDefault("replaceInventory", false);
-    file.addDefault("guiRows", 6);
-    file.addDefault("disabledFilters", List.of());
+  protected List<ButtonDefinition> getButtonDefinitions() {
+    return COMMON_BUTTONS;
   }
 
-  private void loadGuiSize(int guiRows) {
-    if (guiRows < 1 || guiRows > 6) {
+  private void copyCommonConfig(AbstractGuiConfig loaded) {
+    guiName = loaded.guiName;
+    displaySlots = loaded.displaySlots;
+    permissions = loaded.permissions;
+    messages = loaded.messages;
+    replaceInventory = loaded.replaceInventory;
+    disabledFilters = loaded.disabledFilters;
+    guiRows = loaded.guiRows;
+    buttons = loaded.buttons;
+  }
+
+  private void loadGuiSize(int rows) {
+    if (rows < 1 || rows > 6) {
       ModInit.LOGGER.warn(
           "Invalid guiRows value '{}' in {}. Must be between 1 and 6. Defaulting to 6.",
-          guiRows,
-          this.configFilePath.getFileName());
-      guiRows = 6;
+          rows,
+          configFilePath.getFileName());
+      rows = 6;
     }
-    this.screenHandlerType =
-        switch (guiRows) {
+    guiRows = rows;
+    screenHandlerType =
+        switch (rows) {
           case 1 -> MenuType.GENERIC_9x1;
           case 2 -> MenuType.GENERIC_9x2;
           case 3 -> MenuType.GENERIC_9x3;
@@ -163,131 +162,91 @@ public abstract class AbstractGuiConfig {
         };
   }
 
-  protected List<ButtonDefinition> getButtonDefinitions() {
-    return COMMON_BUTTONS;
-  }
-
-  private void addDefaultButtons(ConfigurationSection buttonsSection) {
-    for (ButtonDefinition def : getButtonDefinitions()) {
-      addDefaultButtonToSection(buttonsSection, def.key(), def.toPropertyMap());
+  private void loadAllNavigationButtons() {
+    for (ButtonDefinition definition : getButtonDefinitions()) {
+      loadNavigationButton(definition.key());
     }
   }
 
-  private static void addDefaultButtonToSection(
-      ConfigurationSection buttonsSection, String buttonName, Map<String, Object> properties) {
-    ConfigurationSection buttonSection = buttonsSection.getConfigurationSection(buttonName);
-    if (buttonSection == null) {
-      buttonSection = buttonsSection.createSection(buttonName);
-    }
-    ConfigurationSection finalButtonSection = buttonSection;
-    properties.forEach(
-        (key, value) -> {
-          if (!finalButtonSection.contains(key)
-              && value != null
-              && !value.equals("")
-              && (!(value instanceof List<?>)
-                  || (value instanceof List<?> list && !list.isEmpty()))) {
-            finalButtonSection.set(key, value);
-          }
-        });
-  }
-
-  protected void loadAllNavigationButtons(YamlFile file) {
-    for (ButtonDefinition def : getButtonDefinitions()) {
-      loadNavigationButton(file, def.key());
-    }
-  }
-
-  private void loadNavigationButton(YamlFile yamlFile, String buttonKey) {
-    String basePath = "buttons." + buttonKey;
-    if (!yamlFile.isConfigurationSection(basePath)) {
+  private void loadNavigationButton(String buttonKey) {
+    JsonObject buttonObject = buttons.recursiveGet(JsonObject.class, buttonKey);
+    if (buttonObject == null) {
       ModInit.LOGGER.warn(
           "Button configuration for '{}' not found in {}.",
           buttonKey,
-          this.configFilePath.getFileName());
+          configFilePath.getFileName());
       return;
     }
-
-    String baseItemString = yamlFile.getString(basePath + ".item");
-    if (baseItemString == null || baseItemString.isEmpty()) {
+    ButtonData button = Json5ConfigStore.fromObject(buttonObject, ButtonData.class);
+    if (button.item == null || button.item.isEmpty()) {
       ModInit.LOGGER.error(
-          "Button '{}' in {} is missing 'item' field.",
-          buttonKey,
-          this.configFilePath.getFileName());
+          "Button '{}' in {} is missing 'item' field.", buttonKey, configFilePath.getFileName());
       return;
     }
 
-    String formattedItemString =
-        baseItemString.contains(":") ? baseItemString : "minecraft:" + baseItemString.toLowerCase();
-
-    Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(formattedItemString));
-
+    String itemId =
+        button.item.contains(":") ? button.item : "minecraft:" + button.item.toLowerCase();
+    Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId));
     Identifier modelPath = null;
-    if (yamlFile.isSet(basePath + ".textureName")) {
-      String textureName = yamlFile.getString(basePath + ".textureName");
-      if (textureName != null && !textureName.isEmpty()) {
-        try {
-          RuntimeModelManager.requestItemModel(textureName, false, 0);
-          modelPath = id(textureName);
-        } catch (Exception e) {
-          ModInit.LOGGER.error(
-              "Failed to request model for button '{}' (item: {}, texture: {}): {}",
-              buttonKey,
-              formattedItemString,
-              textureName,
-              e.getMessage());
-        }
+    if (button.textureName != null && !button.textureName.isEmpty()) {
+      try {
+        RuntimeModelManager.requestItemModel(button.textureName, false, 0);
+        modelPath = id(button.textureName);
+      } catch (Exception exception) {
+        ModInit.LOGGER.error(
+            "Failed to request model for button '{}' (item: {}, texture: {}).",
+            buttonKey,
+            itemId,
+            button.textureName,
+            exception);
       }
     }
-
-    List<String> loreStrings = yamlFile.getStringList(basePath + ".lore");
-    int slotIndex = yamlFile.getInt(basePath + ".slotIndex", -1);
 
     navigationButtons.put(
         buttonKey,
         new ButtonConfig(
-            Utils.formatDisplayName(yamlFile.getString(basePath + ".name", "Button " + buttonKey)),
+            Utils.formatDisplayName(button.name == null ? "Button " + buttonKey : button.name),
             item,
             modelPath,
-            slotIndex,
-            loreStrings));
+            button.slotIndex,
+            button.lore));
   }
 
   public Component getGuiName() {
-    return Utils.formatDisplayName(this.guiNameString);
+    return Utils.formatDisplayName(guiName);
   }
 
   public Component getMessageUnlocked() {
-    return Utils.formatDisplayName(this.messageUnlockedString);
+    return Utils.formatDisplayName(getMessage("unlocked", "&a(Unlocked)"));
   }
 
   public Component getMessageLocked() {
-    return Utils.formatDisplayName(this.messageLockedString);
+    return Utils.formatDisplayName(getMessage("locked", "&c(Locked)"));
   }
 
   public ButtonConfig getButtonConfig(String buttonKey) {
     ButtonConfig button = navigationButtons.get(buttonKey);
-    if (button == null) {
-      ModInit.LOGGER.warn(
-          "Requested non-existent button config: '{}' from {}",
-          buttonKey,
-          this.configFilePath.getFileName());
-      return new ButtonConfig(
-          Component.literal("Error"),
-          BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:barrier")),
-          null,
-          0,
-          Collections.emptyList());
+    if (button != null) {
+      return button;
     }
-    return button;
+    ModInit.LOGGER.warn(
+        "Requested non-existent button config: '{}' from {}",
+        buttonKey,
+        configFilePath.getFileName());
+    return new ButtonConfig(
+        Component.literal("Error"),
+        BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:barrier")),
+        null,
+        0,
+        Collections.emptyList());
   }
 
   public int[] getDisplaySlots() {
-    return displaySlots;
+    return displaySlots.stream().mapToInt(Integer::intValue).toArray();
   }
 
   public String getPermissionOpenGui() {
-    return permissionOpenGui;
+    return permissions.openGui;
   }
 
   public boolean isReplaceInventory() {
@@ -302,9 +261,29 @@ public abstract class AbstractGuiConfig {
     return screenHandlerType;
   }
 
-  protected abstract String getGuiConfigHeader();
+  protected abstract AbstractGuiConfig loadConfig();
 
-  protected abstract void addSpecificDefaults(YamlFile file);
+  protected abstract void copySpecificConfig(AbstractGuiConfig loaded);
 
-  protected abstract void loadSpecificConfig(YamlFile file);
+  public static class Permissions {
+    public String openGui = "";
+  }
+
+  public static class ButtonData {
+    public String name;
+    public String item;
+    public String textureName;
+    public int slotIndex = -1;
+    public List<String> lore = new ArrayList<>();
+
+    private static ButtonData from(ButtonDefinition definition) {
+      ButtonData data = new ButtonData();
+      data.name = definition.name();
+      data.item = definition.item();
+      data.textureName = definition.textureName();
+      data.slotIndex = definition.slotIndex();
+      data.lore = new ArrayList<>(definition.lore());
+      return data;
+    }
+  }
 }

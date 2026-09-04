@@ -16,7 +16,7 @@ final class CustomItemDefinitionLoader {
     }
 
     for (Path filePath : Utils.listFiles(directory)) {
-      if (!filePath.toString().toLowerCase().endsWith(".yml")) {
+      if (!filePath.toString().toLowerCase().endsWith(".json5")) {
         continue;
       }
 

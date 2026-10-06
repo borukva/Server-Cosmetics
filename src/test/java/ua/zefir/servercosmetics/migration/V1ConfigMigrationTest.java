@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ua.zefir.servercosmetics.config.Json5ConfigStore;
@@ -73,12 +76,75 @@ class V1ConfigMigrationTest {
   }
 
   @Test
-  void conflictingBackupStopsBeforeConversion() throws Exception {
-    write("config.yml", "legacyMode: false\n");
-    write("backups/v1/config.yml", "legacyMode: true\n");
+  void changedSourcePreservesOriginalAndCreatesVerifiedRetryBackup() throws Exception {
+    String original = "legacyMode: true\n";
+    String corrected = "legacyMode: false\n";
+    write("config.yml", corrected);
+    write("backups/v1/config.yml", original);
+
+    V1ConfigMigration.migrate(directory);
+
+    assertEquals(original, Files.readString(directory.resolve("backups/v1/config.yml")));
+    assertEquals(corrected, Files.readString(retryBackup("config.yml", corrected)));
+    assertFalse(
+        Json5ConfigStore.loadObject(directory.resolve("config.json5"))
+            .getBoolean("legacyMode", true));
+  }
+
+  @Test
+  void correctedYamlRecoversAfterFailedMigration() throws Exception {
+    String original = "type: [\n";
+    String corrected = "type: HAT\nmaterial: paper\ndisplay-name: Corrected\n";
+    String relative = "Cosmetics/hats/broken.yml";
+    write("Cosmetics/hats/a.yml", "type: HAT\nmaterial: paper\n");
+    write(relative, original);
 
     assertThrows(IllegalStateException.class, () -> V1ConfigMigration.migrate(directory));
+    assertTrue(Files.notExists(directory.resolve("backups/v1/migration-complete.json")));
+    assertEquals(original, Files.readString(directory.resolve("backups/v1").resolve(relative)));
+    String converted = Files.readString(directory.resolve("Cosmetics/hats/a.json5"));
+    write(relative, corrected);
+
+    V1ConfigMigration.migrate(directory);
+
+    assertEquals(original, Files.readString(directory.resolve("backups/v1").resolve(relative)));
+    assertEquals(corrected, Files.readString(retryBackup(relative, corrected)));
+    assertEquals(converted, Files.readString(directory.resolve("Cosmetics/hats/a.json5")));
+    assertEquals(
+        "Corrected",
+        Json5ConfigStore.loadObject(directory.resolve("Cosmetics/hats/broken.json5"))
+            .get(String.class, "displayName"));
+    assertEquals(
+        hash(corrected),
+        Json5ConfigStore.loadObject(directory.resolve("backups/v1/migration-complete.json"))
+            .getObject("files")
+            .get(String.class, relative));
+  }
+
+  @Test
+  void corruptedRetryBackupStopsBeforeConversion() throws Exception {
+    String corrected = "legacyMode: false\n";
+    write("config.yml", corrected);
+    write("backups/v1/config.yml", "legacyMode: true\n");
+    Path retry = retryBackup("config.yml", corrected);
+    Files.createDirectories(retry.getParent());
+    Files.writeString(retry, "corrupted\n");
+
+    assertThrows(IllegalStateException.class, () -> V1ConfigMigration.migrate(directory));
+
     assertTrue(Files.notExists(directory.resolve("config.json5")));
+    assertTrue(Files.notExists(directory.resolve("backups/v1/migration-complete.json")));
+    assertEquals("corrupted\n", Files.readString(retry));
+  }
+
+  private Path retryBackup(String relativePath, String content) throws Exception {
+    return directory.resolve("backups/v1/retries").resolve(hash(content)).resolve(relativePath);
+  }
+
+  private static String hash(String content) throws Exception {
+    return HexFormat.of()
+        .formatHex(
+            MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8)));
   }
 
   private void write(String relativePath, String content) throws Exception {

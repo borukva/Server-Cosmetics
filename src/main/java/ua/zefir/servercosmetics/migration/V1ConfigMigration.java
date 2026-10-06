@@ -86,18 +86,16 @@ final class V1ConfigMigration {
     for (Path source : sources) {
       Path relative = configDirectory.relativize(source);
       Path backup = backupDirectory.resolve(relative);
-      Files.createDirectories(backup.getParent());
       String sourceHash = sha256(source);
-      if (Files.exists(backup)) {
-        String backupHash = sha256(backup);
-        if (!sourceHash.equals(backupHash)) {
-          throw new IOException("Backup conflicts with current configuration: " + backup);
-        }
-      } else {
+      if (Files.exists(backup) && !sourceHash.equals(sha256(backup))) {
+        backup = backupDirectory.resolve("retries").resolve(sourceHash).resolve(relative);
+      }
+      if (Files.notExists(backup)) {
+        Files.createDirectories(backup.getParent());
         Files.copy(source, backup, StandardCopyOption.COPY_ATTRIBUTES);
       }
       if (Files.size(source) != Files.size(backup) || !sourceHash.equals(sha256(backup))) {
-        throw new IOException("Backup verification failed for " + source);
+        throw new IOException("Backup verification failed for " + source + " at " + backup);
       }
       hashes.put(relative.toString().replace('\\', '/'), sourceHash);
     }

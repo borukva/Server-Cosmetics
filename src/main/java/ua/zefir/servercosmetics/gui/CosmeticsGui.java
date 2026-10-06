@@ -106,7 +106,6 @@ public class CosmeticsGui extends SimpleGui {
     drawEquipmentSlots();
     drawPresetSlots();
     drawSelectedSlotIndicator();
-    drawRemoveButton();
     drawUnequipAllButton();
     drawTypeFilterButton();
     drawAvailableFilterButton();
@@ -155,10 +154,14 @@ public class CosmeticsGui extends SimpleGui {
       if (equippedStack != null && !equippedStack.isEmpty()) {
         displayStack = equippedStack.copy();
       } else {
-        displayStack = EquipmentSlotRenderer.getPlaceholderItem(type);
+        displayStack = EquipmentSlotRenderer.getPlaceholderItem(type, slotConfig.modelPath);
       }
 
       GuiElementBuilder builder = new GuiElementBuilder(displayStack);
+
+      if (equippedStack != null && !equippedStack.isEmpty()) {
+        builder.addLoreLine(config.messages.unequipCosmeticLoreComponent);
+      }
 
       if (selectedSlot != null && selectedSlot.key.equals(slotConfig.key)) {
         builder.addLoreLine(config.messages.selectedComponent);
@@ -166,6 +169,15 @@ public class CosmeticsGui extends SimpleGui {
 
       builder.setCallback(
           (clickIndex, clickType, actionType, gui) -> {
+            if (clickType.isRight) {
+              ItemStack currentStack = cosmetic.getCosmeticItemStack();
+              if (currentStack == null || currentStack.isEmpty()) {
+                return;
+              }
+              new EquipCosmeticAction().execute(player, ItemStack.EMPTY, type);
+              populateGui();
+              return;
+            }
             selectSlot(slotConfig);
             populateGui();
           });
@@ -228,7 +240,8 @@ public class CosmeticsGui extends SimpleGui {
       return;
     }
     int slotIndex = config.selectedSlotIndex;
-    ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot.itemType);
+    ItemStack indicatorStack =
+        EquipmentSlotRenderer.getPlaceholderItem(selectedSlot.itemType, selectedSlot.modelPath);
     GuiElementBuilder builder =
         new GuiElementBuilder(indicatorStack)
             .setName(config.selectedSlotMessage(selectedSlot.displayName));
@@ -241,29 +254,6 @@ public class CosmeticsGui extends SimpleGui {
           populateGui();
         });
     setSlot(slotIndex, builder);
-  }
-
-  private void drawRemoveButton() {
-    if (selectedSlot == null) {
-      return;
-    }
-    CosmeticHolder holder = (CosmeticHolder) player;
-    ItemStack equipped = holder.getCosmeticFor(selectedSlot.itemType).getCosmeticItemStack();
-    if (equipped == null || equipped.isEmpty()) {
-      return;
-    }
-    int removeIndex = config.removeButtonIndex;
-    ItemStack removeItem = new ItemStack(Items.BARRIER);
-    GuiElementBuilder builder =
-        new GuiElementBuilder(removeItem)
-            .setName(config.messages.removeCosmeticComponent)
-            .addLoreLine(config.removeCosmeticLoreMessage(selectedSlot.displayName));
-    builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
-          new EquipCosmeticAction().execute(player, ItemStack.EMPTY, selectedSlot.itemType);
-          populateGui();
-        });
-    setSlot(removeIndex, builder);
   }
 
   private boolean hasAnyCosmeticEquipped() {

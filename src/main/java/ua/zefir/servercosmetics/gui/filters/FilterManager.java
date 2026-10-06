@@ -60,7 +60,7 @@ public class FilterManager {
       boolean isActive = activeStates.getOrDefault(key, false);
 
       if (!reg.isHidden && reg.buttons() != null) {
-        ButtonConfig button = isActive ? reg.buttons().inactive : reg.buttons().active;
+        ButtonConfig button = isActive ? reg.buttons().inactive() : reg.buttons().active();
         GuiUtils.setUpButton(
             gui,
             button,

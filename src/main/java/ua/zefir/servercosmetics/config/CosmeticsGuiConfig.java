@@ -50,7 +50,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       new ArrayList<>(
           List.of(55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78));
   public int selectedSlotIndex = 54;
-  public int removeButtonIndex = 72;
   public int unequipAllButtonIndex = 79;
   public int typeFilterButtonIndex = 71;
   public int availableFilterButtonIndex = 80;
@@ -95,7 +94,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     presetSlots = loaded.presetSlots == null ? new ArrayList<>() : loaded.presetSlots;
     gridSlots = loaded.gridSlots == null ? new ArrayList<>() : loaded.gridSlots;
     selectedSlotIndex = loaded.selectedSlotIndex;
-    removeButtonIndex = loaded.removeButtonIndex;
     unequipAllButtonIndex = loaded.unequipAllButtonIndex;
     typeFilterButtonIndex = loaded.typeFilterButtonIndex;
     availableFilterButtonIndex = loaded.availableFilterButtonIndex;
@@ -151,10 +149,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     return formatted(messages.selectedSlot, name);
   }
 
-  public Component removeCosmeticLoreMessage(String name) {
-    return formatted(messages.removeCosmeticLore, name);
-  }
-
   public Component presetSlotNoneMessage(String name) {
     return formatted(messages.presetSlotNone, name);
   }
@@ -191,8 +185,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetOverwrite = "&7Right-click to overwrite";
     public String presetSave = "&7Right-click to save";
     public String selectedSlot = "&eSelected: %s";
-    public String removeCosmetic = "&cRemove Cosmetic";
-    public String removeCosmeticLore = "&7Click to remove from %s";
+    public String unequipCosmeticLore = "&7Right-click to unequip";
     public String unequipAll = "&cUnequip All";
     public String unequipAllLore = "&7Click to remove all cosmetics";
     public String selectSlotPrompt = "&eSelect a slot";
@@ -229,7 +222,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public transient Component presetResetComponent;
     public transient Component presetOverwriteComponent;
     public transient Component presetSaveComponent;
-    public transient Component removeCosmeticComponent;
+    public transient Component unequipCosmeticLoreComponent;
     public transient Component unequipAllComponent;
     public transient Component unequipAllLoreComponent;
     public transient Component selectSlotPromptComponent;
@@ -252,7 +245,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetResetComponent = Utils.formatDisplayName(presetReset);
       presetOverwriteComponent = Utils.formatDisplayName(presetOverwrite);
       presetSaveComponent = Utils.formatDisplayName(presetSave);
-      removeCosmeticComponent = Utils.formatDisplayName(removeCosmetic);
+      unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);
@@ -294,15 +287,19 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public static class EquipmentSlots {
-    public EquipmentSlot head = new EquipmentSlot(List.of(1, 3), ItemType.HAT.name(), true, "Hat");
+    public EquipmentSlot head =
+        new EquipmentSlot(List.of(1, 3), ItemType.HAT.name(), true, "Hat", "paperdoll_head");
     public EquipmentSlot body =
-        new EquipmentSlot(List.of(2, 2), ItemType.BODY_COSMETIC.name(), true, "Body Cosmetic");
+        new EquipmentSlot(
+            List.of(2, 2), ItemType.BODY_COSMETIC.name(), true, "Body Cosmetic", "paperdoll_body");
     public EquipmentSlot chest =
-        new EquipmentSlot(List.of(2, 3), ItemType.CHESTPLATE.name(), true, "Chestplate");
+        new EquipmentSlot(
+            List.of(2, 3), ItemType.CHESTPLATE.name(), true, "Chestplate", "paperdoll_chest");
     public EquipmentSlot legs =
-        new EquipmentSlot(List.of(3, 3), ItemType.LEGGINGS.name(), true, "Leggings");
+        new EquipmentSlot(
+            List.of(3, 3), ItemType.LEGGINGS.name(), true, "Leggings", "paperdoll_legs");
     public EquipmentSlot feet =
-        new EquipmentSlot(List.of(4, 3), ItemType.BOOTS.name(), true, "Boots");
+        new EquipmentSlot(List.of(4, 3), ItemType.BOOTS.name(), true, "Boots", "paperdoll_feet");
 
     public List<EquipmentSlot> initialize() {
       head = initializeSlot(head, new EquipmentSlot(), "head");
@@ -326,20 +323,32 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String type = ItemType.HAT.name();
     public boolean visible = true;
     public String displayName = "Slot";
+    public String textureName;
 
     public transient String key;
     public transient int row;
     public transient int column;
     public transient int slotIndex;
     public transient ItemType itemType;
+    public transient Identifier modelPath;
 
     public EquipmentSlot() {}
 
     public EquipmentSlot(List<Integer> position, String type, boolean visible, String displayName) {
+      this(position, type, visible, displayName, null);
+    }
+
+    public EquipmentSlot(
+        List<Integer> position,
+        String type,
+        boolean visible,
+        String displayName,
+        String textureName) {
       this.position = new ArrayList<>(position);
       this.type = type;
       this.visible = visible;
       this.displayName = displayName;
+      this.textureName = textureName;
     }
 
     public void initialize(String key) {
@@ -356,6 +365,20 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
         itemType = ItemType.HAT;
       }
       displayName = displayName == null ? key : displayName;
+      modelPath = null;
+      if (textureName == null || textureName.isEmpty()) {
+        return;
+      }
+      try {
+        modelPath = id(textureName);
+        RuntimeModelManager.requestItemModel(textureName, false, 0);
+      } catch (Exception exception) {
+        ModInit.LOGGER.error(
+            "Failed to request placeholder model '{}' for equipment slot '{}'.",
+            textureName,
+            key,
+            exception);
+      }
     }
   }
 

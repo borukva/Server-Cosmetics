@@ -104,6 +104,10 @@ final class V1ConfigMigration {
 
   private static void convert(Path configDirectory, List<Path> sources) throws Exception {
     Yaml yaml = new Yaml();
+    Path mainConfig = configDirectory.resolve("config.yml");
+    boolean legacyMode =
+        Files.isRegularFile(mainConfig)
+            && Boolean.TRUE.equals(readYaml(yaml, mainConfig).get("legacyMode"));
     for (Path source : sources) {
       Path target = json5Target(source);
       if (Files.exists(target)) {
@@ -111,23 +115,63 @@ final class V1ConfigMigration {
         continue;
       }
 
-      Object value;
-      try (Reader reader = Files.newBufferedReader(source, StandardCharsets.UTF_8)) {
-        value = yaml.load(reader);
+      Map<String, Object> normalized = normalizeMap(readYaml(yaml, source), source);
+      if (source.equals(mainConfig)) {
+        normalized.remove("legacyMode");
       }
-      if (value == null) {
-        value = Map.of();
+      if (source.startsWith(configDirectory.resolve("Cosmetics"))
+          || source.startsWith(configDirectory.resolve("ItemSkins"))) {
+        normalizeDefinition(normalized, legacyMode);
       }
-      if (!(value instanceof Map<?, ?> map)) {
-        throw new IOException("YAML configuration root must be a mapping: " + source);
-      }
-
-      Map<String, Object> normalized = normalizeMap(map, source);
       Json5ConfigStore.write(target, Json5ConfigStore.toObject(normalized, target));
       Json5ConfigStore.loadObject(target);
       if (!target.normalize().startsWith(configDirectory.normalize())) {
         throw new IOException("Migration target escaped the configuration directory: " + target);
       }
+    }
+  }
+
+  private static Map<?, ?> readYaml(Yaml yaml, Path source) throws IOException {
+    Object value;
+    try (Reader reader = Files.newBufferedReader(source, StandardCharsets.UTF_8)) {
+      value = yaml.load(reader);
+    }
+    if (value == null) {
+      return Map.of();
+    }
+    if (value instanceof Map<?, ?> map) {
+      return map;
+    }
+    throw new IOException("YAML configuration root must be a mapping: " + source);
+  }
+
+  private static void normalizeDefinition(Map<String, Object> definition, boolean legacyMode) {
+    Object type = definition.get("type");
+    boolean itemSkin = type == null || "ITEM_SKIN".equalsIgnoreCase(type.toString());
+    Object availableItem = definition.remove("availableItem");
+    Object cosmeticItem = definition.remove("cosmeticItem");
+    Object legacyItem = itemSkin ? (legacyMode ? availableItem : null) : cosmeticItem;
+    if (!(legacyItem instanceof Map<?, ?> legacy)) {
+      return;
+    }
+
+    if (definition.get("displayName") == null) {
+      copyLegacyField(definition, legacy, "displayName");
+    }
+    Object lore = definition.get("lore");
+    if (lore == null || lore instanceof List<?> lines && lines.isEmpty()) {
+      copyLegacyField(definition, legacy, "lore");
+    }
+    if (!itemSkin && definition.get("material") == null) {
+      copyLegacyField(definition, legacy, "material");
+    }
+  }
+
+  private static void copyLegacyField(
+      Map<String, Object> definition, Map<?, ?> legacy, String field) {
+    Object value = legacy.get(field);
+    if (value != null) {
+      definition.put(field, value);
     }
   }
 
@@ -137,7 +181,13 @@ final class V1ConfigMigration {
       if (!(entry.getKey() instanceof String key)) {
         throw new IOException("Configuration contains a non-string key in " + path);
       }
-      result.put(normalizeKey(key), normalizeValue(entry.getValue(), path));
+      String normalizedKey = normalizeKey(key);
+      Object value = normalizeValue(entry.getValue(), path);
+      if (key.equals(normalizedKey)) {
+        result.put(normalizedKey, value);
+      } else {
+        result.putIfAbsent(normalizedKey, value);
+      }
     }
     return result;
   }
@@ -161,6 +211,7 @@ final class V1ConfigMigration {
       case "display-name" -> "displayName";
       case "available-item" -> "availableItem";
       case "cosmetic-item" -> "cosmeticItem";
+      case "dyable" -> "dyeable";
       case "show-owned-skins-enabled" -> "showOwnedSkinsEnabled";
       case "show-owned-skins-disabled" -> "showOwnedSkinsDisabled";
       default -> key;

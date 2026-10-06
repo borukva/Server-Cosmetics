@@ -13,7 +13,7 @@ class CustomItemDefinitionTest {
   private static final Jankson JANKSON = Jankson.builder().build();
 
   @Test
-  void readsScalarMaterialAndLegacyAliases() throws Exception {
+  void readsScalarMaterialAndModernFields() throws Exception {
     CustomItemDefinition definition =
         Json5ConfigStore.fromObject(
             JANKSON.load(
@@ -21,8 +21,8 @@ class CustomItemDefinitionTest {
                 {
                   material: "paper",
                   displayName: "Hat",
-                  dyable: true,
-                  availableItem: { lore: ["Legacy"] },
+                  dyeable: true,
+                  lore: ["Description"],
                 }
                 """),
             CustomItemDefinition.class);
@@ -30,7 +30,7 @@ class CustomItemDefinitionTest {
     assertEquals(List.of("paper"), definition.materials());
     assertEquals("Hat", definition.displayName);
     assertTrue(definition.isDyeable());
-    assertEquals(List.of("Legacy"), definition.availableItem.lore);
+    assertEquals(List.of("Description"), definition.lore);
   }
 
   @Test

@@ -21,7 +21,6 @@ Main configuration file. Controls permissions, reload messages, and global behav
       error: "&cAn error occurred during configs reload!",
     },
   },
-  legacyMode: false, // If true, tries to read some fields from older config structures. Recommended: false for new setups.
 }
 ```
 

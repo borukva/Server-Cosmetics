@@ -5,14 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import blue.endless.jankson.JsonObject;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.zefir.servercosmetics.config.Json5ConfigStore;
+import ua.zefir.servercosmetics.data.CustomItemDefinition;
 
 class V1ConfigMigrationTest {
 
@@ -48,16 +53,16 @@ class V1ConfigMigrationTest {
     assertTrue(Files.exists(directory.resolve("config.json5")));
     assertTrue(Files.exists(directory.resolve("Cosmetics/hats/example.json5")));
     assertTrue(Files.exists(directory.resolve("backups/v1/migration-complete.json")));
-    assertTrue(
-        Json5ConfigStore.loadObject(directory.resolve("config.json5"))
-            .getBoolean("legacyMode", false));
+    assertFalse(
+        Json5ConfigStore.loadObject(directory.resolve("config.json5")).containsKey("legacyMode"));
     assertEquals(
         "Example",
         Json5ConfigStore.loadObject(directory.resolve("Cosmetics/hats/example.json5"))
             .get(String.class, "displayName"));
     String migrated = Files.readString(directory.resolve("Cosmetics/hats/example.json5"));
-    assertTrue(migrated.contains("availableItem"));
-    assertTrue(migrated.contains("cosmeticItem"));
+    assertFalse(migrated.contains("availableItem"));
+    assertFalse(migrated.contains("cosmeticItem"));
+    assertTrue(migrated.contains("Selected"));
     assertTrue(migrated.contains("showOwnedSkinsEnabled"));
     assertTrue(migrated.contains("showOwnedSkinsDisabled"));
     assertFalse(migrated.contains("display-name"));
@@ -75,6 +80,109 @@ class V1ConfigMigrationTest {
     assertEquals(target, Files.readString(directory.resolve("config.json5")));
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void convertsLegacyCosmeticsRegardlessOfLegacyMode(boolean legacyMode) throws Exception {
+    write("config.yml", "legacyMode: " + legacyMode + "\n");
+    write(
+        "Cosmetics/legacy.yml",
+        """
+        type: HAT
+        lore: []
+        dyable: true
+        cosmetic-item:
+          material: leather_horse_armor
+          display-name: Legacy Hat
+          lore: [Legacy lore]
+        """);
+
+    V1ConfigMigration.migrate(directory);
+
+    JsonObject json = Json5ConfigStore.loadObject(directory.resolve("Cosmetics/legacy.json5"));
+    CustomItemDefinition definition = Json5ConfigStore.fromObject(json, CustomItemDefinition.class);
+    assertEquals("Legacy Hat", definition.displayName);
+    assertEquals(List.of("Legacy lore"), definition.lore);
+    assertEquals(List.of("leather_horse_armor"), definition.materials());
+    assertTrue(definition.isDyeable());
+    assertFalse(json.containsKey("cosmeticItem"));
+    assertFalse(json.containsKey("dyable"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void migratesLegacyItemSkinFieldsOnlyWhenEnabledInYaml(boolean legacyMode) throws Exception {
+    write("config.yml", "legacyMode: " + legacyMode + "\n");
+    write(
+        "ItemSkins/legacy.yml",
+        """
+        material: [diamond_sword, netherite_sword]
+        available-item:
+          display-name: Legacy Sword
+          lore: [Legacy lore]
+        """);
+
+    V1ConfigMigration.migrate(directory);
+
+    JsonObject json = Json5ConfigStore.loadObject(directory.resolve("ItemSkins/legacy.json5"));
+    assertEquals(legacyMode, json.containsKey("displayName"));
+    assertEquals(legacyMode, json.containsKey("lore"));
+    if (legacyMode) {
+      assertEquals("Legacy Sword", json.get(String.class, "displayName"));
+      assertEquals(
+          List.of("Legacy lore"),
+          Json5ConfigStore.fromObject(json, CustomItemDefinition.class).lore);
+    }
+    assertEquals(
+        List.of("diamond_sword", "netherite_sword"),
+        Json5ConfigStore.fromObject(json, CustomItemDefinition.class).materials());
+    assertFalse(json.containsKey("availableItem"));
+  }
+
+  @Test
+  void missingYamlFlagDoesNotEnableLegacyItemSkins() throws Exception {
+    write("ItemSkins/legacy.yml", "material: paper\navailable-item:\n  display-name: Legacy\n");
+
+    V1ConfigMigration.migrate(directory);
+
+    JsonObject json = Json5ConfigStore.loadObject(directory.resolve("ItemSkins/legacy.json5"));
+    assertFalse(json.containsKey("displayName"));
+    assertFalse(json.containsKey("availableItem"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Cosmetics", "ItemSkins"})
+  void modernFieldsTakePrecedenceOverLegacyFields(String folder) throws Exception {
+    write("config.yml", "legacyMode: true\n");
+    write(
+        folder + "/modern.yml",
+        (folder.equals("Cosmetics") ? "type: HAT\n" : "type: ITEM_SKIN\n")
+            + """
+            material: paper
+            displayName: Modern
+            lore: [Modern lore]
+            dyeable: false
+            dyable: true
+            available-item:
+              display-name: Legacy
+              lore: [Legacy lore]
+            cosmetic-item:
+              material: leather_horse_armor
+              display-name: Legacy
+              lore: [Legacy lore]
+            """);
+
+    V1ConfigMigration.migrate(directory);
+
+    JsonObject json = Json5ConfigStore.loadObject(directory.resolve(folder + "/modern.json5"));
+    CustomItemDefinition definition = Json5ConfigStore.fromObject(json, CustomItemDefinition.class);
+    assertEquals("Modern", definition.displayName);
+    assertEquals(List.of("Modern lore"), definition.lore);
+    assertEquals(List.of("paper"), definition.materials());
+    assertFalse(definition.isDyeable());
+    assertFalse(json.containsKey("availableItem"));
+    assertFalse(json.containsKey("cosmeticItem"));
+  }
+
   @Test
   void changedSourcePreservesOriginalAndCreatesVerifiedRetryBackup() throws Exception {
     String original = "legacyMode: true\n";
@@ -87,8 +195,7 @@ class V1ConfigMigrationTest {
     assertEquals(original, Files.readString(directory.resolve("backups/v1/config.yml")));
     assertEquals(corrected, Files.readString(retryBackup("config.yml", corrected)));
     assertFalse(
-        Json5ConfigStore.loadObject(directory.resolve("config.json5"))
-            .getBoolean("legacyMode", true));
+        Json5ConfigStore.loadObject(directory.resolve("config.json5")).containsKey("legacyMode"));
   }
 
   @Test

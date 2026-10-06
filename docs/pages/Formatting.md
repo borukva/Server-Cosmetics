@@ -72,14 +72,12 @@ Unicode escapes (`\uXXXX`) are also supported (e.g. `\u00a7` for `§`).
 }
 ```
 
-**Legacy format** (supported when `legacyMode: true` in `config.json5`):
-```json5
-{
-  "cosmeticItem": {
-    material: "PAPER",
-    "displayName": "&bBeekeeper",
-    lore: ["<blue>Some </blue> description & &bformatting"],
-  },
-  permission: "cosmetics.helmet.beekeeper",
-}
+**Legacy YAML format** (converted to modern JSON5 fields during migration; `legacyMode` in `config.yml` enables legacy item-skin names and lore):
+```yaml
+type: HAT
+cosmetic-item:
+  material: PAPER
+  display-name: "&bBeekeeper"
+  lore: ["<blue>Some </blue> description & &bformatting"]
+permission: cosmetics.helmet.beekeeper
 ```

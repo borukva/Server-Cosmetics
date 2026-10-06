@@ -10,7 +10,7 @@ final class CustomItemDefinitionLoader {
 
   private CustomItemDefinitionLoader() {}
 
-  static void load(Path directory, String itemPropertiesRootNode, ItemProcessor processor) {
+  static void load(Path directory, ItemProcessor processor) {
     if (!setupDirectory(directory)) {
       return;
     }
@@ -21,7 +21,7 @@ final class CustomItemDefinitionLoader {
       }
 
       try {
-        processor.process(filePath, itemPropertiesRootNode);
+        processor.process(filePath);
       } catch (Exception exception) {
         ModInit.LOGGER.error("Failed to load custom item from file: {}", filePath, exception);
       }
@@ -48,6 +48,6 @@ final class CustomItemDefinitionLoader {
 
   @FunctionalInterface
   interface ItemProcessor {
-    void process(Path filePath, String itemPropertiesRootNode) throws Exception;
+    void process(Path filePath) throws Exception;
   }
 }

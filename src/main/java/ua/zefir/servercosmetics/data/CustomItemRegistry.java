@@ -19,12 +19,6 @@ public class CustomItemRegistry {
 
   private static final CustomItemCatalog catalog = new CustomItemCatalog();
 
-  private static boolean legacyMode = false;
-
-  public static void setLegacyMode(boolean legacyMode) {
-    CustomItemRegistry.legacyMode = legacyMode;
-  }
-
   public static void initialize() {
     loadAllCosmetics();
     loadAllItemSkins();
@@ -50,25 +44,23 @@ public class CustomItemRegistry {
 
   private static void loadAllCosmetics() {
     Path cosmeticsDir = MainConfig.SERVER_COSMETICS_DIR.resolve("Cosmetics");
-    loadItemsFromDirectory(cosmeticsDir, "cosmeticItem");
+    loadItemsFromDirectory(cosmeticsDir);
   }
 
   private static void loadAllItemSkins() {
     Path itemSkinsDir = MainConfig.SERVER_COSMETICS_DIR.resolve("ItemSkins");
-    loadItemsFromDirectory(itemSkinsDir, null);
+    loadItemsFromDirectory(itemSkinsDir);
   }
 
   private static int getDefaultDyeColor() {
     return ConfigManager.COSMETICS_GUI_CONFIG.colorPicker.defaultColorValue;
   }
 
-  private static void loadItemsFromDirectory(Path directory, String itemPropertiesRootNode) {
-    CustomItemDefinitionLoader.load(
-        directory, itemPropertiesRootNode, CustomItemRegistry::processItemFile);
+  private static void loadItemsFromDirectory(Path directory) {
+    CustomItemDefinitionLoader.load(directory, CustomItemRegistry::processItemFile);
   }
 
-  private static void processItemFile(Path filePath, String itemPropertiesRootNode)
-      throws Exception {
+  private static void processItemFile(Path filePath) throws Exception {
     CustomItemDefinition definition =
         Json5ConfigStore.fromObject(
             Json5ConfigStore.loadObject(filePath), CustomItemDefinition.class);
@@ -99,14 +91,14 @@ public class CustomItemRegistry {
     if (isItemSkin) {
       loadItemSkin(definition, itemId, permission, fileName);
     } else {
-      loadCosmetic(definition, itemId, permission, fileName, itemPropertiesRootNode, typeStr);
+      loadCosmetic(definition, itemId, permission, fileName, typeStr);
     }
   }
 
   private static void loadItemSkin(
       CustomItemDefinition definition, String itemId, String permission, String fileName) {
-    Component displayName = parseDisplayName(definition, ItemType.ITEM_SKIN, fileName);
-    List<Component> lore = parseLore(definition, ItemType.ITEM_SKIN);
+    Component displayName = parseDisplayName(definition, fileName);
+    List<Component> lore = parseLore(definition);
     boolean dyeable = definition.isDyeable();
     int sortingPriority = definition.sortingPriority;
     List<String> targetMaterials = definition.materials();
@@ -149,15 +141,14 @@ public class CustomItemRegistry {
       String itemId,
       String permission,
       String fileName,
-      String itemPropertiesRootNode,
       String typeStr) {
     ItemType type = ItemType.valueOf(typeStr.toUpperCase());
-    Component displayName = parseDisplayName(definition, type, fileName);
-    List<Component> lore = parseLore(definition, type);
+    Component displayName = parseDisplayName(definition, fileName);
+    List<Component> lore = parseLore(definition);
     boolean dyeable = definition.isDyeable();
     int sortingPriority = definition.sortingPriority;
 
-    String baseItemMaterial = parseBaseMaterial(definition, type, itemPropertiesRootNode);
+    String baseItemMaterial = parseBaseMaterial(definition, type);
     if (baseItemMaterial == null) {
       ModInit.LOGGER.debug(
           "'material' not defined in cosmetic {}, using paper as fallback", fileName);
@@ -340,21 +331,8 @@ public class CustomItemRegistry {
     };
   }
 
-  private static Component parseDisplayName(
-      CustomItemDefinition definition, ItemType type, String fileName) {
-    String name;
-    if (type == ItemType.ITEM_SKIN) {
-      name = definition.displayName;
-      if (legacyMode && name == null && definition.availableItem != null) {
-        name = definition.availableItem.displayName;
-      }
-    } else {
-      name = definition.displayName;
-      if (name == null && definition.cosmeticItem != null) {
-        name = definition.cosmeticItem.displayName;
-      }
-    }
-
+  private static Component parseDisplayName(CustomItemDefinition definition, String fileName) {
+    String name = definition.displayName;
     if (name == null) {
       ModInit.LOGGER.warn(
           "Cosmetic {}: 'displayName' not defined. Using empty display name.", fileName);
@@ -363,28 +341,16 @@ public class CustomItemRegistry {
     return Utils.formatDisplayName(name);
   }
 
-  private static List<Component> parseLore(CustomItemDefinition definition, ItemType type) {
+  private static List<Component> parseLore(CustomItemDefinition definition) {
     List<String> loreStrings = definition.lore == null ? List.of() : definition.lore;
-    if (type == ItemType.ITEM_SKIN) {
-      if (legacyMode && loreStrings.isEmpty() && definition.availableItem != null) {
-        loreStrings =
-            definition.availableItem.lore == null ? List.of() : definition.availableItem.lore;
-      }
-    } else if (loreStrings.isEmpty() && definition.cosmeticItem != null) {
-      loreStrings = definition.cosmeticItem.lore == null ? List.of() : definition.cosmeticItem.lore;
-    }
     return loreStrings.stream().map(Utils::formatDisplayName).toList();
   }
 
-  private static String parseBaseMaterial(
-      CustomItemDefinition definition, ItemType type, String itemPropertiesRootNode) {
+  private static String parseBaseMaterial(CustomItemDefinition definition, ItemType type) {
     return switch (type) {
       case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "leather_" + type.name().toLowerCase();
       default -> {
         List<String> materials = definition.materials();
-        if (materials.isEmpty() && itemPropertiesRootNode != null) {
-          materials = definition.legacyCosmeticMaterials();
-        }
         yield materials.isEmpty() ? null : materials.getFirst();
       }
     };

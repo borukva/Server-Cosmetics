@@ -17,9 +17,6 @@ public class MainConfig {
   @Comment("Messages sent after configuration reloads.")
   public ConfigReload configReload = new ConfigReload();
 
-  @Comment("Recommended: false for new setups.")
-  public boolean legacyMode = false;
-
   public transient Component successReloadMessage;
   public transient Component errorReloadMessage;
 
@@ -30,7 +27,6 @@ public class MainConfig {
     permissions = loaded.permissions == null ? new Permissions() : loaded.permissions;
     configReload = loaded.configReload == null ? new ConfigReload() : loaded.configReload;
     configReload.message = configReload.message == null ? new Messages() : configReload.message;
-    legacyMode = loaded.legacyMode;
     successReloadMessage = Utils.formatDisplayName(configReload.message.success);
     errorReloadMessage = Utils.formatDisplayName(configReload.message.error);
   }

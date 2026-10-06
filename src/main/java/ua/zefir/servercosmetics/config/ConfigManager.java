@@ -23,7 +23,6 @@ public class ConfigManager {
     ConfigMigration.migrate(MainConfig.SERVER_COSMETICS_DIR);
     loadDemoConfigs();
     MAIN_CONFIG.load();
-    CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
     ITEM_SKINS_GUI_CONFIG.init();
     COSMETICS_GUI_CONFIG.init();
     CustomItemRegistry.initialize();
@@ -36,7 +35,6 @@ public class ConfigManager {
         () -> {
           RuntimeModelManager.clearRequestedModels();
           MAIN_CONFIG.load();
-          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           ITEM_SKINS_GUI_CONFIG.init();
           COSMETICS_GUI_CONFIG.init();
           CustomItemRegistry.reloadAll();
@@ -48,7 +46,6 @@ public class ConfigManager {
         context,
         () -> {
           MAIN_CONFIG.load();
-          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           ITEM_SKINS_GUI_CONFIG.init();
           CustomItemRegistry.reloadItemSkins();
         });
@@ -59,7 +56,6 @@ public class ConfigManager {
         context,
         () -> {
           MAIN_CONFIG.load();
-          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           COSMETICS_GUI_CONFIG.init();
           CustomItemRegistry.reloadCosmetics();
         });

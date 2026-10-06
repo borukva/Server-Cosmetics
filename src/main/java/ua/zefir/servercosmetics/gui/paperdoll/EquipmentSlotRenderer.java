@@ -1,26 +1,20 @@
 package ua.zefir.servercosmetics.gui.paperdoll;
 
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import ua.zefir.servercosmetics.data.ItemType;
+import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
+import ua.zefir.servercosmetics.util.ItemBuilder;
 
 public class EquipmentSlotRenderer {
 
-  public static ItemStack getPlaceholderItem(ItemType type, Identifier modelPath) {
+  public static ItemStack getPlaceholderItem(EquipmentSlot slot) {
     ItemStack stack =
-        switch (type) {
-          case HAT, HAT_BODY_COSMETIC -> new ItemStack(Items.LEATHER_HELMET);
-          case HELMET -> new ItemStack(Items.IRON_HELMET);
-          case CHESTPLATE, CHESTPLATE_BODY_COSMETIC -> new ItemStack(Items.IRON_CHESTPLATE);
-          case LEGGINGS, LEGGINGS_BODY_COSMETIC -> new ItemStack(Items.IRON_LEGGINGS);
-          case BOOTS, BOOTS_BODY_COSMETIC -> new ItemStack(Items.IRON_BOOTS);
-          case BODY_COSMETIC -> new ItemStack(Items.ARMOR_STAND);
-          case ITEM_SKIN -> new ItemStack(Items.PAPER);
-        };
-    if (modelPath != null) {
-      stack.set(DataComponents.ITEM_MODEL, modelPath);
+        ItemBuilder.fromId(slot.itemId.toString())
+            .name(slot.displayNameComponent)
+            .lore(slot.loreComponents)
+            .build();
+    if (slot.modelPath != null) {
+      stack.set(DataComponents.ITEM_MODEL, slot.modelPath);
     }
     return stack;
   }

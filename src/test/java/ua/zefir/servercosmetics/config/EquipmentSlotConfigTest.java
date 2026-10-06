@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
+import ua.zefir.servercosmetics.util.Utils;
 
 class EquipmentSlotConfigTest {
 
@@ -70,6 +71,7 @@ class EquipmentSlotConfigTest {
     for (EquipmentSlot slot : slots) {
       String model = expectedModels.get(slot.key);
       assertEquals(model, slot.textureName);
+      assertEquals("minecraft:paper", slot.item);
       assertEquals("servercosmetics:" + model, slot.modelPath.toString());
       byte[] definition = generated.get("assets/servercosmetics/items/" + model + ".json");
       assertNotNull(definition);
@@ -101,5 +103,53 @@ class EquipmentSlotConfigTest {
     slot.initialize("head");
 
     assertNull(slot.modelPath);
+  }
+
+  @Test
+  void placeholderAppearanceComesFromConfiguration() {
+    JsonObject json = new JsonObject();
+    json.put("type", new JsonPrimitive("BOOTS"));
+    json.put("item", new JsonPrimitive("DIAMOND"));
+    json.put("displayName", new JsonPrimitive("&bCustom feet slot"));
+    EquipmentSlot slot = Json5ConfigStore.fromObject(json, EquipmentSlot.class);
+    slot.lore = List.of("&7Custom description");
+
+    slot.initialize("feet");
+
+    assertEquals("minecraft:diamond", slot.itemId.toString());
+    assertEquals(Utils.formatDisplayName("&bCustom feet slot"), slot.displayNameComponent);
+    assertEquals(List.of(Utils.formatDisplayName("&7Custom description")), slot.loreComponents);
+    assertNull(slot.modelPath);
+    JsonObject saved = Json5ConfigStore.toObject(slot, Path.of("CosmeticsGUI.json5"));
+    assertEquals("DIAMOND", saved.get(String.class, "item"));
+    assertEquals("&bCustom feet slot", saved.get(String.class, "displayName"));
+    assertFalse(saved.containsKey("itemId"));
+    assertFalse(saved.containsKey("displayNameComponent"));
+    assertFalse(saved.containsKey("loreComponents"));
+  }
+
+  @Test
+  void placeholderAppearanceRefreshesOnReload() {
+    EquipmentSlot slot = new EquipmentSlot();
+    slot.initialize("head");
+    slot.item = "minecraft:emerald";
+    slot.displayName = "Updated name";
+    slot.lore = List.of("Updated lore");
+
+    slot.initialize("head");
+
+    assertEquals("minecraft:emerald", slot.itemId.toString());
+    assertEquals("Updated name", slot.displayNameComponent.getString());
+    assertEquals("Updated lore", slot.loreComponents.getFirst().getString());
+  }
+
+  @Test
+  void invalidPlaceholderItemUsesDefault() {
+    EquipmentSlot slot = new EquipmentSlot();
+    slot.item = "invalid item";
+
+    slot.initialize("head");
+
+    assertEquals("minecraft:paper", slot.itemId.toString());
   }
 }

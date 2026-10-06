@@ -6,6 +6,7 @@ import blue.endless.jankson.Comment;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -319,10 +320,14 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public static class EquipmentSlot {
+    private static final String DEFAULT_ITEM = "minecraft:paper";
+
     public List<Integer> position = new ArrayList<>(List.of(0, 0));
     public String type = ItemType.HAT.name();
     public boolean visible = true;
     public String displayName = "Slot";
+    public String item = DEFAULT_ITEM;
+    public List<String> lore = new ArrayList<>();
     public String textureName;
 
     public transient String key;
@@ -330,6 +335,9 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public transient int column;
     public transient int slotIndex;
     public transient ItemType itemType;
+    public transient Identifier itemId;
+    public transient Component displayNameComponent;
+    public transient List<Component> loreComponents = new ArrayList<>();
     public transient Identifier modelPath;
 
     public EquipmentSlot() {}
@@ -365,6 +373,22 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
         itemType = ItemType.HAT;
       }
       displayName = displayName == null ? key : displayName;
+      displayNameComponent = Utils.formatDisplayName(displayName);
+      lore = lore == null ? new ArrayList<>() : lore;
+      loreComponents = lore.stream().map(Utils::formatDisplayName).toList();
+      String configuredItem = item;
+      if (configuredItem != null && !configuredItem.contains(":")) {
+        configuredItem = "minecraft:" + configuredItem.toLowerCase(Locale.ROOT);
+      }
+      itemId = configuredItem == null ? null : Identifier.tryParse(configuredItem);
+      if (itemId == null) {
+        ModInit.LOGGER.warn(
+            "Invalid placeholder item '{}' for equipment slot '{}'; defaulting to {}.",
+            item,
+            key,
+            DEFAULT_ITEM);
+        itemId = Identifier.parse(DEFAULT_ITEM);
+      }
       modelPath = null;
       if (textureName == null || textureName.isEmpty()) {
         return;

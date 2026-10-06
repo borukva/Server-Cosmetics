@@ -154,7 +154,7 @@ public class CosmeticsGui extends SimpleGui {
       if (equippedStack != null && !equippedStack.isEmpty()) {
         displayStack = equippedStack.copy();
       } else {
-        displayStack = EquipmentSlotRenderer.getPlaceholderItem(type, slotConfig.modelPath);
+        displayStack = EquipmentSlotRenderer.getPlaceholderItem(slotConfig);
       }
 
       GuiElementBuilder builder = new GuiElementBuilder(displayStack);
@@ -240,8 +240,7 @@ public class CosmeticsGui extends SimpleGui {
       return;
     }
     int slotIndex = config.selectedSlotIndex;
-    ItemStack indicatorStack =
-        EquipmentSlotRenderer.getPlaceholderItem(selectedSlot.itemType, selectedSlot.modelPath);
+    ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot);
     GuiElementBuilder builder =
         new GuiElementBuilder(indicatorStack)
             .setName(config.selectedSlotMessage(selectedSlot.displayName));

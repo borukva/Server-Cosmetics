@@ -10,21 +10,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
+import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
 import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
-import ua.zefir.servercosmetics.data.EquipmentSlotConfig;
 import ua.zefir.servercosmetics.database.DatabaseManager;
 import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 
 public class PresetSlotHandler {
 
   public static String savePreset(
-      ServerPlayer player, int presetIndex, List<EquipmentSlotConfig> equipmentSlots) {
+      ServerPlayer player, int presetIndex, List<EquipmentSlot> equipmentSlots) {
     CosmeticHolder holder = (CosmeticHolder) player;
     List<String> cosmeticIds = new ArrayList<>(equipmentSlots.size());
-    for (EquipmentSlotConfig slot : equipmentSlots) {
-      ItemStack equipped = holder.getCosmeticFor(slot.type()).getCosmeticItemStack();
+    for (EquipmentSlot slot : equipmentSlots) {
+      ItemStack equipped = holder.getCosmeticFor(slot.itemType).getCosmeticItemStack();
       String id = "";
       if (equipped != null && !equipped.isEmpty()) {
         CustomData customData = equipped.get(DataComponents.CUSTOM_DATA);
@@ -40,7 +40,7 @@ public class PresetSlotHandler {
   }
 
   public static void loadPreset(
-      ServerPlayer player, int presetIndex, List<EquipmentSlotConfig> equipmentSlots) {
+      ServerPlayer player, int presetIndex, List<EquipmentSlot> equipmentSlots) {
     String presetData = DatabaseManager.loadPreset(player, presetIndex);
     if (presetData == null || presetData.isEmpty()) {
       return;
@@ -49,9 +49,9 @@ public class PresetSlotHandler {
     CosmeticHolder holder = (CosmeticHolder) player;
     for (int i = 0; i < equipmentSlots.size() && i < ids.size(); i++) {
       String cosmeticId = ids.get(i).trim();
-      EquipmentSlotConfig slot = equipmentSlots.get(i);
+      EquipmentSlot slot = equipmentSlots.get(i);
       if (cosmeticId.isEmpty()) {
-        holder.getCosmeticFor(slot.type()).equip(ItemStack.EMPTY, slot.type());
+        holder.getCosmeticFor(slot.itemType).equip(ItemStack.EMPTY, slot.itemType);
         continue;
       }
       CustomItemEntry entry = CustomItemRegistry.getCosmetic(cosmeticId);
@@ -59,11 +59,11 @@ public class PresetSlotHandler {
         continue;
       }
       if (!Permissions.check(player, entry.permission(), 4)) {
-        holder.getCosmeticFor(slot.type()).equip(ItemStack.EMPTY, slot.type());
+        holder.getCosmeticFor(slot.itemType).equip(ItemStack.EMPTY, slot.itemType);
         continue;
       }
       new ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction()
-          .execute(player, entry, slot.type());
+          .execute(player, entry, slot.itemType);
     }
   }
 
@@ -83,21 +83,21 @@ public class PresetSlotHandler {
   public static void appendPresetLore(
       GuiElementBuilder element,
       String presetData,
-      List<EquipmentSlotConfig> equipmentSlots,
+      List<EquipmentSlot> equipmentSlots,
       CosmeticsGuiConfig config) {
     List<String> ids = PresetCodec.decode(presetData);
     for (int i = 0; i < equipmentSlots.size() && i < ids.size(); i++) {
       String cosmeticId = ids.get(i).trim();
-      String slotName = equipmentSlots.get(i).displayName();
+      String slotName = equipmentSlots.get(i).displayName;
       if (cosmeticId.isEmpty()) {
-        element.addLoreLine(config.getMessagePresetSlotNone(slotName));
+        element.addLoreLine(config.presetSlotNoneMessage(slotName));
       } else {
         CustomItemEntry entry = CustomItemRegistry.getCosmetic(cosmeticId);
         if (entry != null) {
           element.addLoreLine(
-              config.getMessagePresetSlotCosmetic(slotName, entry.displayName().getString()));
+              config.presetSlotCosmeticMessage(slotName, entry.displayName().getString()));
         } else {
-          element.addLoreLine(config.getMessagePresetSlotUnknown(slotName));
+          element.addLoreLine(config.presetSlotUnknownMessage(slotName));
         }
       }
     }

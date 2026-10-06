@@ -104,7 +104,7 @@ The cosmetics GUI has built-in filter toggles. Each filter has an "enabled" and 
 
 | Filter key | Description |
 |---|---|
-| `filter.show-owned-skins-enabled` / `disabled` | Shows only cosmetics the player has permission for |
+| `filter.showOwnedSkinsEnabled` / `showOwnedSkinsDisabled` | Shows only cosmetics the player has permission for |
 | `filter.hats-enabled` / `disabled` | Shows only `HAT` type cosmetics |
 | `filter.body-cosmetics-enabled` / `disabled` | Shows only `BODY_COSMETIC` type |
 | `filter.chestplate-cosmetics-enabled` / `disabled` | Shows armor cosmetics (`HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS`, and all `*_BODY_COSMETIC` types) |

@@ -3,7 +3,6 @@ package ua.zefir.servercosmetics.data;
 import blue.endless.jankson.JsonArray;
 import blue.endless.jankson.JsonElement;
 import blue.endless.jankson.JsonPrimitive;
-import blue.endless.jankson.annotation.SerializedName;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +11,6 @@ public class CustomItemDefinition {
   public String type;
   public JsonElement material;
 
-  @SerializedName("display-name")
   public String displayName;
 
   public List<String> lore = new ArrayList<>();
@@ -26,10 +24,8 @@ public class CustomItemDefinition {
   public boolean offsetWhenSneaking;
   public Rendering rendering = new Rendering();
 
-  @SerializedName("available-item")
   public LegacyItem availableItem;
 
-  @SerializedName("cosmetic-item")
   public LegacyItem cosmeticItem;
 
   public boolean isDyeable() {
@@ -64,7 +60,6 @@ public class CustomItemDefinition {
   public static class LegacyItem {
     public JsonElement material;
 
-    @SerializedName("display-name")
     public String displayName;
 
     public List<String> lore = new ArrayList<>();

@@ -1,6 +1,7 @@
 package ua.zefir.servercosmetics.migration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,23 @@ class V1ConfigMigrationTest {
   @Test
   void backsUpAndConvertsAllYamlWhileLeavingSourcesInPlace() throws Exception {
     write("config.yml", "legacyMode: true\n");
-    write("Cosmetics/hats/example.yml", "type: HAT\nmaterial: paper\ndisplay-name: Example\n");
+    write(
+        "Cosmetics/hats/example.yml",
+        """
+        type: HAT
+        material: paper
+        display-name: Example
+        available-item:
+          lore: [Available]
+        cosmetic-item:
+          lore: [Selected]
+        buttons:
+          filter:
+            show-owned-skins-enabled:
+              item: lime_dye
+            show-owned-skins-disabled:
+              item: gray_dye
+        """);
 
     V1ConfigMigration.migrate(directory);
 
@@ -34,7 +51,13 @@ class V1ConfigMigrationTest {
     assertEquals(
         "Example",
         Json5ConfigStore.loadObject(directory.resolve("Cosmetics/hats/example.json5"))
-            .get(String.class, "display-name"));
+            .get(String.class, "displayName"));
+    String migrated = Files.readString(directory.resolve("Cosmetics/hats/example.json5"));
+    assertTrue(migrated.contains("availableItem"));
+    assertTrue(migrated.contains("cosmeticItem"));
+    assertTrue(migrated.contains("showOwnedSkinsEnabled"));
+    assertTrue(migrated.contains("showOwnedSkinsDisabled"));
+    assertFalse(migrated.contains("display-name"));
   }
 
   @Test

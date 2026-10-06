@@ -20,9 +20,9 @@ class CustomItemDefinitionTest {
                 """
                 {
                   material: "paper",
-                  "display-name": "Hat",
+                  displayName: "Hat",
                   dyable: true,
-                  "available-item": { lore: ["Legacy"] },
+                  availableItem: { lore: ["Legacy"] },
                 }
                 """),
             CustomItemDefinition.class);

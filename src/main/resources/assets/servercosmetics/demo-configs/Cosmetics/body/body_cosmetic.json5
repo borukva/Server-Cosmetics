@@ -1,7 +1,7 @@
 {
   type: "BODY_COSMETIC",
   material: "PAPER",
-  "display-name": "<blue>Body cosmetic",
+  "displayName": "<blue>Body cosmetic",
   lore: ["Some description"],
 
   // Model configuration, all false by default

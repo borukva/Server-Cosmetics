@@ -21,21 +21,21 @@ public class PagedItemDisplayGui extends SimpleGui {
 
   private CosmeticProvider provider;
   private ItemAction defaultClickAction;
-  private final AbstractGuiConfig guiConfig;
+  public final AbstractGuiConfig guiConfig;
   private int currentPage = 0;
-  private final FilterManager filterManager;
+  public final FilterManager filterManager;
 
   public PagedItemDisplayGui(
       ServerPlayer player,
       AbstractGuiConfig config,
       CosmeticProvider provider,
       ItemAction defaultClickAction) {
-    super(config.getScreenHandlerType(), player, config.isReplaceInventory());
+    super(config.menuType, player, config.usesPlayerInventory);
     this.guiConfig = config;
     this.provider = provider;
     this.defaultClickAction = defaultClickAction;
     this.filterManager = new FilterManager(this);
-    setTitle(config.getGuiName());
+    setTitle(config.title);
     populateGui();
   }
 
@@ -71,8 +71,8 @@ public class PagedItemDisplayGui extends SimpleGui {
   }
 
   private void drawItems(List<CustomItemEntry> itemsToDisplay) {
-    int[] displaySlots = guiConfig.getDisplaySlots();
-    int itemsPerPage = displaySlots.length;
+    List<Integer> displaySlots = guiConfig.displaySlots;
+    int itemsPerPage = displaySlots.size();
     int startIndex = currentPage * itemsPerPage;
 
     itemsToDisplay.sort(
@@ -80,7 +80,7 @@ public class PagedItemDisplayGui extends SimpleGui {
 
     for (int i = 0; i < itemsPerPage; i++) {
       int itemIndex = startIndex + i;
-      int slot = displaySlots[i];
+      int slot = displaySlots.get(i);
 
       if (itemIndex < itemsToDisplay.size()) {
         CustomItemEntry entry = itemsToDisplay.get(itemIndex);
@@ -89,10 +89,10 @@ public class PagedItemDisplayGui extends SimpleGui {
         GuiElementBuilder element = new GuiElementBuilder(displayStack);
 
         if (Permissions.check(player, entry.permission(), 4)) {
-          element.addLoreLine(guiConfig.getMessageUnlocked());
+          element.addLoreLine(guiConfig.commonMessages.unlockedComponent);
           element.setCallback(() -> determineAction(entry).execute(player, entry, this));
         } else {
-          element.addLoreLine(guiConfig.getMessageLocked());
+          element.addLoreLine(guiConfig.commonMessages.lockedComponent);
         }
         setSlot(slot, element);
       } else {
@@ -100,9 +100,9 @@ public class PagedItemDisplayGui extends SimpleGui {
       }
     }
 
-    if (itemsToDisplay.isEmpty()) {
+    if (itemsToDisplay.isEmpty() && !displaySlots.isEmpty()) {
       GuiUtils.setUpButton(
-          this, guiConfig.getButtonConfig("noCosmeticsAvailable"), () -> {}, displaySlots[0]);
+          this, guiConfig.commonButtons.noCosmeticsAvailable, () -> {}, displaySlots.getFirst());
     }
   }
 
@@ -114,48 +114,38 @@ public class PagedItemDisplayGui extends SimpleGui {
   }
 
   private void setupNavigation(int totalFilteredItems) {
-    int itemsPerPage = guiConfig.getDisplaySlots().length;
+    int itemsPerPage = guiConfig.displaySlots.size();
 
     // Next Button
     if ((currentPage + 1) * itemsPerPage < totalFilteredItems) {
       GuiUtils.setUpButton(
           this,
-          guiConfig.getButtonConfig("next"),
+          guiConfig.commonButtons.next,
           () -> {
             currentPage++;
             populateGui();
           });
     } else {
-      this.setSlot(
-          guiConfig.getButtonConfig("next").slotIndex(), new GuiElementBuilder(ItemStack.EMPTY));
+      this.setSlot(guiConfig.commonButtons.next.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
     }
 
     // Previous Button
     if (currentPage - 1 >= 0) {
       GuiUtils.setUpButton(
           this,
-          guiConfig.getButtonConfig("previous"),
+          guiConfig.commonButtons.previous,
           () -> {
             currentPage--;
             populateGui();
           });
     } else {
       this.setSlot(
-          guiConfig.getButtonConfig("previous").slotIndex(),
-          new GuiElementBuilder(ItemStack.EMPTY));
+          guiConfig.commonButtons.previous.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
     }
   }
 
   public void onFilterStateChanged() {
     this.currentPage = 0;
     this.populateGui();
-  }
-
-  public AbstractGuiConfig getGuiConfig() {
-    return guiConfig;
-  }
-
-  public FilterManager getFilterManager() {
-    return filterManager;
   }
 }

@@ -17,7 +17,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
-import ua.zefir.servercosmetics.config.ItemSkinsGuiConfig;
 import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
 import ua.zefir.servercosmetics.gui.filters.PermissionFilter;
 import ua.zefir.servercosmetics.gui.filters.SelectedItemFilter;
@@ -36,7 +35,7 @@ public class ItemSkinsGui {
     try {
       ItemStack handStack = player.getMainHandItem();
       var config = ITEM_SKINS_GUI_CONFIG;
-      int itemSlot = ((ItemSkinsGuiConfig) config).getItemSlot();
+      int itemSlot = config.slots.itemSlot;
       var provider = new ItemSkinProvider();
       var action = new ApplySkinAction(handStack, itemSlot);
       PagedItemDisplayGui gui =
@@ -58,15 +57,14 @@ public class ItemSkinsGui {
               return super.onAnyClick(idx, ct, input);
             }
           };
-      gui.getFilterManager()
-          .addFilter(
-              "permission",
-              new PermissionFilter(player),
-              new FilterButtonPair(
-                  config.getButtonConfig("filter.show-owned-skins-enabled"),
-                  config.getButtonConfig("filter.show-owned-skins-disabled")),
-              false);
-      gui.getFilterManager().addFilter("selected-item", new SelectedItemFilter(), null, true, true);
+      gui.filterManager.addFilter(
+          "permission",
+          new PermissionFilter(player),
+          new FilterButtonPair(
+              config.buttons.filter.showOwnedSkinsEnabled,
+              config.buttons.filter.showOwnedSkinsDisabled),
+          false);
+      gui.filterManager.addFilter("selected-item", new SelectedItemFilter(), null, true, true);
 
       setupDynamicSlots(gui, handStack);
 
@@ -86,11 +84,11 @@ public class ItemSkinsGui {
   }
 
   private static void setupDynamicSlots(PagedItemDisplayGui gui, ItemStack targetStack) {
-    int itemSlot = ((ItemSkinsGuiConfig) gui.getGuiConfig()).getItemSlot();
+    int itemSlot = ITEM_SKINS_GUI_CONFIG.slots.itemSlot;
     if (targetStack.getItem() == Items.AIR || targetStack.isEmpty()) {
-      GuiUtils.setUpButton(gui, ITEM_SKINS_GUI_CONFIG.getButtonConfig("selectItem"), () -> {});
+      GuiUtils.setUpButton(gui, ITEM_SKINS_GUI_CONFIG.buttons.selectItem, () -> {});
 
-      ((SelectedItemFilter) (gui.getFilterManager().getFilter("selected-item").filter()))
+      ((SelectedItemFilter) (gui.filterManager.getFilter("selected-item").filter()))
           .setSelectedItem(null);
       return;
     }
@@ -100,12 +98,12 @@ public class ItemSkinsGui {
         new GuiElementBuilder(targetStack.copy())
             .setCallback(() -> setupDynamicSlots(gui, ItemStack.EMPTY)));
 
-    ((SelectedItemFilter) (gui.getFilterManager().getFilter("selected-item").filter()))
+    ((SelectedItemFilter) (gui.filterManager.getFilter("selected-item").filter()))
         .setSelectedItem(targetStack.getItem());
 
     GuiUtils.setUpButton(
         gui,
-        ITEM_SKINS_GUI_CONFIG.getButtonConfig("removeSkin"),
+        ITEM_SKINS_GUI_CONFIG.buttons.removeSkin,
         () -> {
           if (targetStack.get(DataComponents.CUSTOM_DATA) != null
               && Objects.requireNonNull(targetStack.get(DataComponents.CUSTOM_DATA))

@@ -139,7 +139,7 @@ final class V1ConfigMigration {
       if (!(entry.getKey() instanceof String key)) {
         throw new IOException("Configuration contains a non-string key in " + path);
       }
-      result.put(key, normalizeValue(entry.getValue(), path));
+      result.put(normalizeKey(key), normalizeValue(entry.getValue(), path));
     }
     return result;
   }
@@ -156,6 +156,17 @@ final class V1ConfigMigration {
       return result;
     }
     return value;
+  }
+
+  private static String normalizeKey(String key) {
+    return switch (key) {
+      case "display-name" -> "displayName";
+      case "available-item" -> "availableItem";
+      case "cosmetic-item" -> "cosmeticItem";
+      case "show-owned-skins-enabled" -> "showOwnedSkinsEnabled";
+      case "show-owned-skins-disabled" -> "showOwnedSkinsDisabled";
+      default -> key;
+    };
   }
 
   private static Path json5Target(Path source) {

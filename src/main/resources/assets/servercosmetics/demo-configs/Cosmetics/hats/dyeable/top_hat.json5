@@ -1,7 +1,7 @@
 {
   type: "HAT",
   material: "minecraft:paper",
-  "display-name": "&bFancy Paintable Hat",
+  "displayName": "&bFancy Paintable Hat",
   dyeable: true,
   permission: "cosmetics.hat.top_hat_white",
 }

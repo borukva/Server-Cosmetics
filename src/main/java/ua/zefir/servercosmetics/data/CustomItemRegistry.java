@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.ConfigManager;
-import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
 import ua.zefir.servercosmetics.config.Json5ConfigStore;
 import ua.zefir.servercosmetics.config.MainConfig;
 import ua.zefir.servercosmetics.util.ItemBuilder;
@@ -51,7 +50,7 @@ public class CustomItemRegistry {
 
   private static void loadAllCosmetics() {
     Path cosmeticsDir = MainConfig.SERVER_COSMETICS_DIR.resolve("Cosmetics");
-    loadItemsFromDirectory(cosmeticsDir, "cosmetic-item");
+    loadItemsFromDirectory(cosmeticsDir, "cosmeticItem");
   }
 
   private static void loadAllItemSkins() {
@@ -60,9 +59,7 @@ public class CustomItemRegistry {
   }
 
   private static int getDefaultDyeColor() {
-    return ((CosmeticsGuiConfig) ConfigManager.COSMETICS_GUI_CONFIG)
-        .getColorPickerConfig()
-        .getDefaultColor();
+    return ConfigManager.COSMETICS_GUI_CONFIG.colorPicker.defaultColorValue;
   }
 
   private static void loadItemsFromDirectory(Path directory, String itemPropertiesRootNode) {
@@ -360,7 +357,7 @@ public class CustomItemRegistry {
 
     if (name == null) {
       ModInit.LOGGER.warn(
-          "Cosmetic {}: 'display-name' not defined. Using empty display name.", fileName);
+          "Cosmetic {}: 'displayName' not defined. Using empty display name.", fileName);
       return Utils.formatDisplayName("");
     }
     return Utils.formatDisplayName(name);

@@ -1,5 +1,5 @@
 {
   material: "netherite_sword",
-  "display-name": "&dDark Queen Staff",
+  "displayName": "&dDark Queen Staff",
   permission: "itemskins.sword.staff_dark_queen",
 }

@@ -11,57 +11,47 @@ public class MainConfig {
   public static final Path SERVER_COSMETICS_DIR =
       FabricLoader.getInstance().getConfigDir().resolve("ServerCosmetics");
 
-  private Permissions permissions = new Permissions();
-  private ConfigReload configReload = new ConfigReload();
+  @Comment("Permissions used by ServerCosmetics commands.")
+  public Permissions permissions = new Permissions();
+
+  @Comment("Messages sent after configuration reloads.")
+  public ConfigReload configReload = new ConfigReload();
 
   @Comment("Recommended: false for new setups.")
-  private boolean legacyMode;
+  public boolean legacyMode = false;
+
+  public transient Component successReloadMessage;
+  public transient Component errorReloadMessage;
 
   public void load() {
     MainConfig loaded =
         Json5ConfigStore.load(
             SERVER_COSMETICS_DIR.resolve("config.json5"), MainConfig.class, MainConfig::new);
-    permissions = loaded.permissions;
-    configReload = loaded.configReload;
+    permissions = loaded.permissions == null ? new Permissions() : loaded.permissions;
+    configReload = loaded.configReload == null ? new ConfigReload() : loaded.configReload;
+    configReload.message = configReload.message == null ? new Messages() : configReload.message;
     legacyMode = loaded.legacyMode;
-  }
-
-  public String getConfigReloadPermission() {
-    return permissions.reloadAllConfigs;
-  }
-
-  public String getItemSkinsReloadPermission() {
-    return permissions.reloadItemSkins;
-  }
-
-  public String getCosmeticsReloadPermission() {
-    return permissions.reloadCosmetics;
-  }
-
-  public Component getSuccessConfigReloadMessage() {
-    return Utils.formatDisplayName(configReload.message.success);
-  }
-
-  public Component getErrorConfigReloadMessage() {
-    return Utils.formatDisplayName(configReload.message.error);
-  }
-
-  public boolean isLegacyMode() {
-    return legacyMode;
+    successReloadMessage = Utils.formatDisplayName(configReload.message.success);
+    errorReloadMessage = Utils.formatDisplayName(configReload.message.error);
   }
 
   public static class Permissions {
-    private String reloadAllConfigs = "servercosmetics.reload";
-    private String reloadItemSkins = "servercosmetics.reload.itemskins";
-    private String reloadCosmetics = "servercosmetics.reload.cosmetics";
+    @Comment("Permission required to reload all configuration files.")
+    public String reloadAllConfigs = "servercosmetics.reload";
+
+    @Comment("Permission required to reload item skin configuration files.")
+    public String reloadItemSkins = "servercosmetics.reload.itemskins";
+
+    @Comment("Permission required to reload cosmetic configuration files.")
+    public String reloadCosmetics = "servercosmetics.reload.cosmetics";
   }
 
   public static class ConfigReload {
-    private Messages message = new Messages();
+    public Messages message = new Messages();
   }
 
   public static class Messages {
-    private String success = "&aConfig successfully reload!";
-    private String error = "&cAn error occurred during configs reload!";
+    public String success = "&aConfig successfully reload!";
+    public String error = "&cAn error occurred during configs reload!";
   }
 }

@@ -19,12 +19,12 @@ import net.minecraft.world.item.Items;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.ConfigManager;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
+import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
 import ua.zefir.servercosmetics.cosmetic.Cosmetic;
 import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
 import ua.zefir.servercosmetics.cosmetic.GuiStateHolder;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
-import ua.zefir.servercosmetics.data.EquipmentSlotConfig;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.data.SortMode;
 import ua.zefir.servercosmetics.database.DatabaseManager;
@@ -60,9 +60,9 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private final CosmeticsGuiConfig config;
-  private final List<EquipmentSlotConfig> visibleEquipmentSlots;
+  private final List<EquipmentSlot> visibleEquipmentSlots;
   private final GuiStateHolder state;
-  private EquipmentSlotConfig selectedSlot = null;
+  private EquipmentSlot selectedSlot = null;
   private int currentPage = 0;
   private ItemType typeFilter = null;
   private SortMode sortMode = SortMode.DEFAULT;
@@ -70,12 +70,12 @@ public class CosmeticsGui extends SimpleGui {
   private Map<String, Long> recentCosmetics = Map.of();
 
   public CosmeticsGui(ServerPlayer player, CosmeticsGuiConfig config) {
-    super(MenuType.GENERIC_9x6, player, config.isReplaceInventory());
+    super(MenuType.GENERIC_9x6, player, config.usesPlayerInventory);
     this.config = config;
     this.state = (GuiStateHolder) player;
     this.visibleEquipmentSlots =
-        config.getEquipmentSlots().stream().filter(EquipmentSlotConfig::visible).toList();
-    setTitle(config.getGuiName());
+        config.equipmentSlotList.stream().filter(slot -> slot.visible).toList();
+    setTitle(config.title);
     loadState();
   }
 
@@ -83,7 +83,7 @@ public class CosmeticsGui extends SimpleGui {
     String key = state.getGuiSelectedSlotKey();
     if (key != null) {
       this.selectedSlot =
-          visibleEquipmentSlots.stream().filter(s -> s.key().equals(key)).findFirst().orElse(null);
+          visibleEquipmentSlots.stream().filter(s -> s.key.equals(key)).findFirst().orElse(null);
     }
     this.currentPage = state.getGuiCurrentPage();
     this.sortMode = state.getGuiSortMode();
@@ -121,14 +121,14 @@ public class CosmeticsGui extends SimpleGui {
     }
   }
 
-  private void selectSlot(EquipmentSlotConfig slotConfig) {
-    if (selectedSlot != null && selectedSlot.key().equals(slotConfig.key())) {
+  private void selectSlot(EquipmentSlot slotConfig) {
+    if (selectedSlot != null && selectedSlot.key.equals(slotConfig.key)) {
       selectedSlot = null;
     } else {
       selectedSlot = slotConfig;
       validateTypeFilter();
     }
-    state.setGuiSelectedSlotKey(selectedSlot == null ? null : selectedSlot.key());
+    state.setGuiSelectedSlotKey(selectedSlot == null ? null : selectedSlot.key);
     currentPage = 0;
     state.setGuiCurrentPage(0);
   }
@@ -137,7 +137,7 @@ public class CosmeticsGui extends SimpleGui {
     if (typeFilter == null) {
       return;
     }
-    if (selectedSlot != null && !selectedSlot.type().getMatchingTypes().contains(typeFilter)) {
+    if (selectedSlot != null && !selectedSlot.itemType.getMatchingTypes().contains(typeFilter)) {
       typeFilter = null;
       state.setGuiTypeFilter(null);
     }
@@ -145,9 +145,9 @@ public class CosmeticsGui extends SimpleGui {
 
   private void drawEquipmentSlots() {
     CosmeticHolder holder = (CosmeticHolder) player;
-    for (EquipmentSlotConfig slotConfig : visibleEquipmentSlots) {
-      int slotIndex = slotConfig.slotIndex();
-      ItemType type = slotConfig.type();
+    for (EquipmentSlot slotConfig : visibleEquipmentSlots) {
+      int slotIndex = slotConfig.slotIndex;
+      ItemType type = slotConfig.itemType;
       Cosmetic cosmetic = holder.getCosmeticFor(type);
       ItemStack equippedStack = cosmetic.getCosmeticItemStack();
 
@@ -160,8 +160,8 @@ public class CosmeticsGui extends SimpleGui {
 
       GuiElementBuilder builder = new GuiElementBuilder(displayStack);
 
-      if (selectedSlot != null && selectedSlot.key().equals(slotConfig.key())) {
-        builder.addLoreLine(config.getMessageSelected());
+      if (selectedSlot != null && selectedSlot.key.equals(slotConfig.key)) {
+        builder.addLoreLine(config.messages.selectedComponent);
       }
 
       builder.setCallback(
@@ -175,9 +175,9 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawPresetSlots() {
-    int[] presetSlots = config.getPresetSlots();
-    for (int i = 0; i < presetSlots.length; i++) {
-      int slotIndex = presetSlots[i];
+    List<Integer> presetSlots = config.presetSlots;
+    for (int i = 0; i < presetSlots.size(); i++) {
+      int slotIndex = presetSlots.get(i);
       int presetIndex = i;
       String presetData = DatabaseManager.loadPreset(player, presetIndex);
 
@@ -186,20 +186,20 @@ public class CosmeticsGui extends SimpleGui {
         presetItem.set(DataComponents.ITEM_NAME, Component.literal("Preset " + (presetIndex + 1)));
         GuiElementBuilder builder =
             new GuiElementBuilder(presetItem)
-                .addLoreLine(config.getMessagePresetLoad())
-                .addLoreLine(config.getMessagePresetReset())
-                .addLoreLine(config.getMessagePresetOverwrite());
-        PresetSlotHandler.appendPresetLore(builder, presetData, config.getEquipmentSlots(), config);
+                .addLoreLine(config.messages.presetLoadComponent)
+                .addLoreLine(config.messages.presetResetComponent)
+                .addLoreLine(config.messages.presetOverwriteComponent);
+        PresetSlotHandler.appendPresetLore(builder, presetData, config.equipmentSlotList, config);
         builder.setCallback(
             (clickIndex, clickType, actionType, gui) -> {
               if (clickType.shift && clickType.isLeft) {
                 DatabaseManager.deletePreset(player, presetIndex);
                 populateGui();
               } else if (clickType.isRight) {
-                PresetSlotHandler.savePreset(player, presetIndex, config.getEquipmentSlots());
+                PresetSlotHandler.savePreset(player, presetIndex, config.equipmentSlotList);
                 populateGui();
               } else {
-                PresetSlotHandler.loadPreset(player, presetIndex, config.getEquipmentSlots());
+                PresetSlotHandler.loadPreset(player, presetIndex, config.equipmentSlotList);
                 refreshRecentCosmetics();
                 populateGui();
               }
@@ -210,11 +210,11 @@ public class CosmeticsGui extends SimpleGui {
         emptyPresetItem.set(
             DataComponents.ITEM_NAME, Component.literal("Preset " + (presetIndex + 1)));
         GuiElementBuilder builder =
-            new GuiElementBuilder(emptyPresetItem).addLoreLine(config.getMessagePresetSave());
+            new GuiElementBuilder(emptyPresetItem).addLoreLine(config.messages.presetSaveComponent);
         builder.setCallback(
             (clickIndex, clickType, actionType, gui) -> {
               if (clickType.isRight) {
-                PresetSlotHandler.savePreset(player, presetIndex, config.getEquipmentSlots());
+                PresetSlotHandler.savePreset(player, presetIndex, config.equipmentSlotList);
                 populateGui();
               }
             });
@@ -227,11 +227,11 @@ public class CosmeticsGui extends SimpleGui {
     if (selectedSlot == null) {
       return;
     }
-    int slotIndex = config.getSelectedSlotIndex();
-    ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot.type());
+    int slotIndex = config.selectedSlotIndex;
+    ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot.itemType);
     GuiElementBuilder builder =
         new GuiElementBuilder(indicatorStack)
-            .setName(config.getMessageSelectedSlot(selectedSlot.displayName()));
+            .setName(config.selectedSlotMessage(selectedSlot.displayName));
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
           selectedSlot = null;
@@ -248,19 +248,19 @@ public class CosmeticsGui extends SimpleGui {
       return;
     }
     CosmeticHolder holder = (CosmeticHolder) player;
-    ItemStack equipped = holder.getCosmeticFor(selectedSlot.type()).getCosmeticItemStack();
+    ItemStack equipped = holder.getCosmeticFor(selectedSlot.itemType).getCosmeticItemStack();
     if (equipped == null || equipped.isEmpty()) {
       return;
     }
-    int removeIndex = config.getRemoveButtonIndex();
+    int removeIndex = config.removeButtonIndex;
     ItemStack removeItem = new ItemStack(Items.BARRIER);
     GuiElementBuilder builder =
         new GuiElementBuilder(removeItem)
-            .setName(config.getMessageRemoveCosmetic())
-            .addLoreLine(config.getMessageRemoveCosmeticLore(selectedSlot.displayName()));
+            .setName(config.messages.removeCosmeticComponent)
+            .addLoreLine(config.removeCosmeticLoreMessage(selectedSlot.displayName));
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
-          new EquipCosmeticAction().execute(player, ItemStack.EMPTY, selectedSlot.type());
+          new EquipCosmeticAction().execute(player, ItemStack.EMPTY, selectedSlot.itemType);
           populateGui();
         });
     setSlot(removeIndex, builder);
@@ -268,8 +268,8 @@ public class CosmeticsGui extends SimpleGui {
 
   private boolean hasAnyCosmeticEquipped() {
     CosmeticHolder holder = (CosmeticHolder) player;
-    for (EquipmentSlotConfig slot : config.getEquipmentSlots()) {
-      ItemStack equipped = holder.getCosmeticFor(slot.type()).getCosmeticItemStack();
+    for (EquipmentSlot slot : config.equipmentSlotList) {
+      ItemStack equipped = holder.getCosmeticFor(slot.itemType).getCosmeticItemStack();
       if (equipped != null && !equipped.isEmpty()) {
         return true;
       }
@@ -281,16 +281,16 @@ public class CosmeticsGui extends SimpleGui {
     if (!hasAnyCosmeticEquipped()) {
       return;
     }
-    int slotIndex = config.getUnequipAllButtonIndex();
+    int slotIndex = config.unequipAllButtonIndex;
     ItemStack clearItem = new ItemStack(Items.TNT);
     GuiElementBuilder builder =
         new GuiElementBuilder(clearItem)
-            .setName(config.getMessageUnequipAll())
-            .addLoreLine(config.getMessageUnequipAllLore());
+            .setName(config.messages.unequipAllComponent)
+            .addLoreLine(config.messages.unequipAllLoreComponent);
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
-          for (EquipmentSlotConfig slot : config.getEquipmentSlots()) {
-            new EquipCosmeticAction().execute(player, ItemStack.EMPTY, slot.type());
+          for (EquipmentSlot slot : config.equipmentSlotList) {
+            new EquipCosmeticAction().execute(player, ItemStack.EMPTY, slot.itemType);
           }
           populateGui();
         });
@@ -301,7 +301,7 @@ public class CosmeticsGui extends SimpleGui {
     if (selectedSlot == null) {
       return List.of();
     }
-    return selectedSlot.type().getMatchingTypes().stream()
+    return selectedSlot.itemType.getMatchingTypes().stream()
         .filter(t -> CustomItemRegistry.getCosmeticsList().stream().anyMatch(e -> e.type() == t))
         .toList();
   }
@@ -314,14 +314,16 @@ public class CosmeticsGui extends SimpleGui {
     if (options.size() <= 1) {
       return;
     }
-    int slotIndex = config.getTypeFilterButtonIndex();
+    int slotIndex = config.typeFilterButtonIndex;
     ItemStack item = new ItemStack(Items.HOPPER);
     Component name =
         typeFilter == null
-            ? config.getMessageTypeFilterAll()
-            : config.getMessageTypeFilterSpecific(config.getTypeDisplayName(typeFilter));
+            ? config.messages.typeFilterAllComponent
+            : config.typeFilterSpecificMessage(config.typeDisplayName(typeFilter));
     GuiElementBuilder builder =
-        new GuiElementBuilder(item).setName(name).addLoreLine(config.getMessageTypeFilterLore());
+        new GuiElementBuilder(item)
+            .setName(name)
+            .addLoreLine(config.messages.typeFilterLoreComponent);
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
           List<ItemType> currentOptions = getTypeFilterOptions();
@@ -340,12 +342,12 @@ public class CosmeticsGui extends SimpleGui {
     if (selectedSlot == null) {
       return;
     }
-    int slotIndex = config.getAvailableFilterButtonIndex();
+    int slotIndex = config.availableFilterButtonIndex;
     ItemStack item = new ItemStack(Items.EMERALD);
     Component name =
         availableOnly
-            ? config.getMessageAvailableOnlyEnabled()
-            : config.getMessageAvailableOnlyDisabled();
+            ? config.messages.availableOnlyEnabledComponent
+            : config.messages.availableOnlyDisabledComponent;
     GuiElementBuilder builder = new GuiElementBuilder(item).setName(name);
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
@@ -362,13 +364,13 @@ public class CosmeticsGui extends SimpleGui {
     if (selectedSlot == null || getFilteredItems().isEmpty()) {
       return;
     }
-    int slotIndex = config.getSortByButtonIndex();
+    int slotIndex = config.sortByButtonIndex;
     ItemStack item = new ItemStack(Items.NETHER_STAR);
     Component name =
         switch (sortMode) {
-          case DEFAULT -> config.getMessageSortByDefault();
-          case NAME -> config.getMessageSortByName();
-          case RECENT -> config.getMessageSortByRecent();
+          case DEFAULT -> config.messages.sortByDefaultComponent;
+          case NAME -> config.messages.sortByNameComponent;
+          case RECENT -> config.messages.sortByRecentComponent;
         };
     GuiElementBuilder builder = new GuiElementBuilder(item).setName(name);
     builder.setCallback(
@@ -384,7 +386,7 @@ public class CosmeticsGui extends SimpleGui {
     if (selectedSlot == null) {
       return List.of();
     }
-    Set<ItemType> typeSet = Set.copyOf(selectedSlot.type().getMatchingTypes());
+    Set<ItemType> typeSet = Set.copyOf(selectedSlot.itemType.getMatchingTypes());
     return CustomItemRegistry.getCosmeticsList().stream()
         .filter(entry -> typeFilter == null || entry.type() == typeFilter)
         .filter(entry -> typeSet.contains(entry.type()))
@@ -409,23 +411,23 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawGridItems() {
-    int[] gridSlots = config.getGridSlots();
+    List<Integer> gridSlots = config.gridSlots;
     if (selectedSlot == null) {
       ItemStack promptItem = new ItemStack(Items.PAPER);
-      promptItem.set(DataComponents.ITEM_NAME, config.getMessageSelectSlotPrompt());
-      if (gridSlots.length > 0) {
-        setSlot(gridSlots[0], new GuiElementBuilder(promptItem));
+      promptItem.set(DataComponents.ITEM_NAME, config.messages.selectSlotPromptComponent);
+      if (!gridSlots.isEmpty()) {
+        setSlot(gridSlots.getFirst(), new GuiElementBuilder(promptItem));
       }
       return;
     }
 
     List<CustomItemEntry> filteredItems = getFilteredItems();
-    int itemsPerPage = gridSlots.length;
+    int itemsPerPage = gridSlots.size();
     int startIndex = currentPage * itemsPerPage;
 
     for (int i = 0; i < itemsPerPage; i++) {
       int itemIndex = startIndex + i;
-      int slot = gridSlots[i];
+      int slot = gridSlots.get(i);
 
       if (itemIndex < filteredItems.size()) {
         CustomItemEntry entry = filteredItems.get(itemIndex);
@@ -433,7 +435,8 @@ public class CosmeticsGui extends SimpleGui {
         GuiElementBuilder element = new GuiElementBuilder(displayStack);
 
         boolean owned = Permissions.check(player, entry.permission(), 4);
-        element.addLoreLine(owned ? config.getMessageUnlocked() : config.getMessageLocked());
+        element.addLoreLine(
+            owned ? config.messages.unlockedComponent : config.messages.lockedComponent);
 
         if (!owned) {
           setSlot(slot, element);
@@ -441,7 +444,8 @@ public class CosmeticsGui extends SimpleGui {
         }
 
         if (entry.dyeable()) {
-          OpenColorPickerAction colorPickerAction = new OpenColorPickerAction(selectedSlot.type());
+          OpenColorPickerAction colorPickerAction =
+              new OpenColorPickerAction(selectedSlot.itemType);
           element.setCallback(
               (clickIndex, clickType, actionType, gui) -> {
                 colorPickerAction.execute(player, entry, this);
@@ -452,7 +456,7 @@ public class CosmeticsGui extends SimpleGui {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(
               (clickIndex, clickType, actionType, gui) -> {
-                equipAction.execute(player, entry, selectedSlot.type());
+                equipAction.execute(player, entry, selectedSlot.itemType);
                 refreshRecentCosmetics();
                 populateGui();
               });
@@ -465,19 +469,19 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawNavigation() {
-    int[] gridSlots = config.getGridSlots();
-    int itemsPerPage = gridSlots.length;
+    List<Integer> gridSlots = config.gridSlots;
+    int itemsPerPage = gridSlots.size();
     List<CustomItemEntry> filteredItems = getFilteredItems();
     int totalPages =
         itemsPerPage > 0 ? (filteredItems.size() + itemsPerPage - 1) / itemsPerPage : 1;
 
-    int previousSlot = config.getPreviousPageSlot();
-    int nextSlot = config.getNextPageSlot();
+    int previousSlot = config.previousPageSlot;
+    int nextSlot = config.nextPageSlot;
 
     if (currentPage > 0) {
       ItemStack prevItem = new ItemStack(Items.PAPER);
       GuiElementBuilder prevBuilder =
-          new GuiElementBuilder(prevItem).setName(config.getMessagePreviousPage());
+          new GuiElementBuilder(prevItem).setName(config.messages.previousPageComponent);
       prevBuilder.setCallback(
           (clickIndex, clickType, actionType, gui) -> {
             currentPage--;
@@ -492,7 +496,7 @@ public class CosmeticsGui extends SimpleGui {
     if (currentPage < totalPages - 1) {
       ItemStack nextItem = new ItemStack(Items.PAPER);
       GuiElementBuilder nextBuilder =
-          new GuiElementBuilder(nextItem).setName(config.getMessageNextPage());
+          new GuiElementBuilder(nextItem).setName(config.messages.nextPageComponent);
       nextBuilder.setCallback(
           (clickIndex, clickType, actionType, gui) -> {
             currentPage++;

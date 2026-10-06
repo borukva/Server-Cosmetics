@@ -1,6 +1,7 @@
 package ua.zefir.servercosmetics.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import blue.endless.jankson.Comment;
@@ -36,11 +37,22 @@ class Json5ConfigStoreTest {
     assertTrue(saved.contains("nested"));
   }
 
+  @Test
+  void omitsTransientRuntimeFields() {
+    TestConfig config = new TestConfig();
+    config.runtimeValue = "initialized";
+
+    assertFalse(
+        Json5ConfigStore.toObject(config, directory.resolve("config.json5"))
+            .containsKey("runtimeValue"));
+  }
+
   public static class TestConfig {
     @Comment("Whether the feature is enabled.")
     public boolean enabled = true;
 
     public Nested nested = new Nested();
+    public transient String runtimeValue;
   }
 
   public static class Nested {

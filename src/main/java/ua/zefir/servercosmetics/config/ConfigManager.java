@@ -14,17 +14,16 @@ import ua.zefir.servercosmetics.migration.ConfigMigration;
 
 public class ConfigManager {
 
-  public static final AbstractGuiConfig ITEM_SKINS_GUI_CONFIG = new ItemSkinsGuiConfig();
-  public static final AbstractGuiConfig COSMETICS_GUI_CONFIG = new CosmeticsGuiConfig();
-
-  private static final MainConfig mainConfig = new MainConfig();
+  public static final ItemSkinsGuiConfig ITEM_SKINS_GUI_CONFIG = new ItemSkinsGuiConfig();
+  public static final CosmeticsGuiConfig COSMETICS_GUI_CONFIG = new CosmeticsGuiConfig();
+  public static final MainConfig MAIN_CONFIG = new MainConfig();
 
   public static void registerConfigs() {
     RuntimeModelManager.clearRequestedModels();
     ConfigMigration.migrate(MainConfig.SERVER_COSMETICS_DIR);
     loadDemoConfigs();
-    mainConfig.load();
-    CustomItemRegistry.setLegacyMode(mainConfig.isLegacyMode());
+    MAIN_CONFIG.load();
+    CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
     ITEM_SKINS_GUI_CONFIG.init();
     COSMETICS_GUI_CONFIG.init();
     CustomItemRegistry.initialize();
@@ -36,8 +35,8 @@ public class ConfigManager {
         context,
         () -> {
           RuntimeModelManager.clearRequestedModels();
-          mainConfig.load();
-          CustomItemRegistry.setLegacyMode(mainConfig.isLegacyMode());
+          MAIN_CONFIG.load();
+          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           ITEM_SKINS_GUI_CONFIG.init();
           COSMETICS_GUI_CONFIG.init();
           CustomItemRegistry.reloadAll();
@@ -48,8 +47,8 @@ public class ConfigManager {
     return doReload(
         context,
         () -> {
-          mainConfig.load();
-          CustomItemRegistry.setLegacyMode(mainConfig.isLegacyMode());
+          MAIN_CONFIG.load();
+          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           ITEM_SKINS_GUI_CONFIG.init();
           CustomItemRegistry.reloadItemSkins();
         });
@@ -59,8 +58,8 @@ public class ConfigManager {
     return doReload(
         context,
         () -> {
-          mainConfig.load();
-          CustomItemRegistry.setLegacyMode(mainConfig.isLegacyMode());
+          MAIN_CONFIG.load();
+          CustomItemRegistry.setLegacyMode(MAIN_CONFIG.legacyMode);
           COSMETICS_GUI_CONFIG.init();
           CustomItemRegistry.reloadCosmetics();
         });
@@ -69,9 +68,9 @@ public class ConfigManager {
   private static int doReload(CommandContext<CommandSourceStack> context, Runnable reloadAction) {
     try {
       reloadAction.run();
-      context.getSource().sendSuccess(mainConfig::getSuccessConfigReloadMessage, false);
+      context.getSource().sendSuccess(() -> MAIN_CONFIG.successReloadMessage, false);
     } catch (Exception e) {
-      context.getSource().sendSuccess(mainConfig::getErrorConfigReloadMessage, false);
+      context.getSource().sendSuccess(() -> MAIN_CONFIG.errorReloadMessage, false);
       ModInit.LOGGER.error("An error occurred during config reload!", e);
     }
     return 1;
@@ -123,9 +122,5 @@ public class ConfigManager {
     } catch (IOException e) {
       throw new RuntimeException("Failed to copy demo file " + source, e);
     }
-  }
-
-  public static MainConfig getMainConfig() {
-    return mainConfig;
   }
 }

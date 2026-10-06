@@ -1,5 +1,5 @@
 {
   material: "netherite_sword",
-  "display-name": "&dRuby Sword",
+  "displayName": "&dRuby Sword",
   permission: "itemskins.sword.sword_ruby",
 }

@@ -1,6 +1,6 @@
 {
   type: "boots",
-  "display-name": "<color #FF5555>Flame Bringer",
+  "displayName": "<color #FF5555>Flame Bringer",
   lore: ["Author: <blue>Myllyd_Ogoy"],
   sortingPriority: 4,
   permission: "cosmetics.armor.flamebringer",

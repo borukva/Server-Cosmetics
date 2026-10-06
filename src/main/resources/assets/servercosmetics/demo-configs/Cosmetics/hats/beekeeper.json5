@@ -1,7 +1,7 @@
 {
   type: "HAT",
   material: "PAPER",
-  "display-name": "&bBeekeeper",
+  "displayName": "&bBeekeeper",
   lore: ["Some description"],
   permission: "cosmetics.hat.beekeeper",
 }

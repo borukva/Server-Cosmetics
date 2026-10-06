@@ -10,26 +10,26 @@ QuickText uses HTML-style tags. See the [full QuickText reference](https://place
 ```json5
 {
   // Named colors
-  "display-name": "<blue>Colored</blue> and <green>like this</green>",
+  "displayName": "<blue>Colored</blue> and <green>like this</green>",
 
   // HEX colors
-  "display-name": "<color #d24c9f>HEX color like this</color>",
+  "displayName": "<color #d24c9f>HEX color like this</color>",
 
   // Short form: <c> works as an alias for <color>
-  "display-name": "<c #FF5555>Short HEX color</c>",
+  "displayName": "<c #FF5555>Short HEX color</c>",
 
   // Decorations: <bold>/<b>, <italic>/<i>, <underline>, <strikethrough>/<st>, <obfuscated>/<obf>
-  "display-name": "<bold>Important</bold>",
+  "displayName": "<bold>Important</bold>",
 
   // Gradients
-  "display-name": "<gradient #ff0000 #0000ff>Gradient text</gradient>",
+  "displayName": "<gradient #ff0000 #0000ff>Gradient text</gradient>",
 
   // Rainbow
-  "display-name": "<rainbow>Rainbow text</rainbow>",
+  "displayName": "<rainbow>Rainbow text</rainbow>",
 
   // Hover and click
-  "display-name": "<hover 'Tooltip text!'><red>Hover me</red></hover>",
-  "display-name": "<run_cmd '/cm'><yellow>Click to open cosmetics</yellow></run_cmd>",
+  "displayName": "<hover 'Tooltip text!'><red>Hover me</red></hover>",
+  "displayName": "<run_cmd '/cm'><yellow>Click to open cosmetics</yellow></run_cmd>",
 }
 ```
 
@@ -40,10 +40,10 @@ Legacy `&` codes are automatically converted to `§` before QuickText parsing, s
 ```json5
 {
   // Legacy codes
-  "display-name": "&f Color &c§lcan be§o like this",
+  "displayName": "&f Color &c§lcan be§o like this",
 
   // Mixed — legacy and QuickText
-  "display-name": "&f&n Underlined <red>and red</red> in one string",
+  "displayName": "&f&n Underlined <red>and red</red> in one string",
 }
 ```
 
@@ -56,7 +56,7 @@ Unicode escapes (`\uXXXX`) are also supported (e.g. `\u00a7` for `§`).
 {
   type: "HAT",
   material: "PAPER",
-  "display-name": "<blue>Shogun</blue>",
+  "displayName": "<blue>Shogun</blue>",
   sortingPriority: 1,
   lore: ["<yellow>Some description with <gradient #ff0 #f00>formatting</gradient></yellow>"],
   permission: "cosmetics.hat.shogun",
@@ -67,7 +67,7 @@ Unicode escapes (`\uXXXX`) are also supported (e.g. `\u00a7` for `§`).
 ```json5
 {
   material: "netherite_sword",
-  "display-name": "<color #d24c9f>Ruby Sword</color>",
+  "displayName": "<color #d24c9f>Ruby Sword</color>",
   permission: "itemskins.sword.sword_ruby",
 }
 ```
@@ -75,9 +75,9 @@ Unicode escapes (`\uXXXX`) are also supported (e.g. `\u00a7` for `§`).
 **Legacy format** (supported when `legacyMode: true` in `config.json5`):
 ```json5
 {
-  "cosmetic-item": {
+  "cosmeticItem": {
     material: "PAPER",
-    "display-name": "&bBeekeeper",
+    "displayName": "&bBeekeeper",
     lore: ["<blue>Some </blue> description & &bformatting"],
   },
   permission: "cosmetics.helmet.beekeeper",

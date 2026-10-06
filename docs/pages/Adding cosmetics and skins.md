@@ -20,7 +20,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 {
   type: "HAT",
   material: "minecraft:leather_horse_armor", // Use leather_horse_armor to make it dyeable via the color picker
-  "display-name": "&bFancy Paintable Hat",
+  "displayName": "&bFancy Paintable Hat",
   permission: "cosmetics.hat.top_hat",
 }
 ```
@@ -30,7 +30,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 {
   type: "HAT",
   material: "PAPER", // Short form without namespace defaults to minecraft:
-  "display-name": "&bShogun",
+  "displayName": "&bShogun",
   sortingPriority: 1, // Lower priority number = sorted first. Default 0 means no sorting (appears last).
   lore: ["Some description"],
   permission: "cosmetics.hat.shogun",
@@ -41,7 +41,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 
 - `type` (required): Must be `HAT` for hat cosmetics.
 - `material` (required for hats): The base Minecraft item. `minecraft:leather_horse_armor` makes the cosmetic dyeable via the color picker. You can omit the `minecraft:` prefix.
-- `display-name` (string): Name shown in the GUI. Supports QuickText tags and legacy color codes (see [Formatting](Formatting.md)).
+- `displayName` (string): Name shown in the GUI. Supports QuickText tags and legacy color codes (see [Formatting](Formatting.md)).
 - `lore` (list of strings, optional): Description lines shown in the GUI.
 - `sortingPriority` (integer, optional): Lower values are sorted first. `0` (default) pushes items to the end.
 - `permission` (required): Permission node required to equip this cosmetic.
@@ -58,7 +58,7 @@ Armor cosmetics ride on vanilla chainmail armor items using `ArmorTrim` overlays
 ```json5
 {
   type: "HELMET",
-  "display-name": "<color #FF5555>Flame Bringer",
+  "displayName": "<color #FF5555>Flame Bringer",
   lore: ["<white>Author: <blue>Myllyd_Ogoy"],
   permission: "cosmetics.armor.flamebringer",
 }
@@ -93,7 +93,7 @@ Body cosmetics are rendered as invisible passenger entities on the player.
 {
   type: "BODY_COSMETIC",
   material: "PAPER",
-  "display-name": "<blue>Body cosmetic",
+  "displayName": "<blue>Body cosmetic",
   lore: ["Some description"],
 
   // Body cosmetic model options (all default to false)
@@ -145,7 +145,7 @@ Item skins override the appearance of vanilla items (like swords, axes, etc.) fo
 ```json5
 {
   material: "netherite_sword", // Can be a single item or a list (see below)
-  "display-name": "&dRuby Sword",
+  "displayName": "&dRuby Sword",
   permission: "itemskins.sword.sword_ruby",
 }
 ```
@@ -157,7 +157,7 @@ A single skin can apply to multiple item types:
 ```json5
 {
   material: ["minecraft:diamond_sword", "minecraft:netherite_sword"],
-  "display-name": "&cFlaming Sword Skin",
+  "displayName": "&cFlaming Sword Skin",
   lore: ["A Sword", "", "<red>Makes your sword hot!"],
   permission: "servercosmetics.skin.flaming_sword",
 }
@@ -168,7 +168,7 @@ When `material` is a list, each material gets its own internal ID (`<filename>_<
 ### Fields
 
 - `material` (required): The Minecraft item ID(s) this skin applies to. Can be a string or a list.
-- `display-name` (string): Name shown in the Item Skins GUI.
+- `displayName` (string): Name shown in the Item Skins GUI.
 - `lore` (list of strings, optional): Description lines.
 - `sortingPriority` (integer, optional): Lower values sorted first.
 - `permission` (required): Permission node required to use this skin.

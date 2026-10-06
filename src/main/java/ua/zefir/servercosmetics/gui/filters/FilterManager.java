@@ -35,8 +35,7 @@ public class FilterManager {
       FilterButtonPair buttons,
       boolean initiallyActive,
       boolean isHidden) {
-    if (gui.getGuiConfig().getDisabledFilters() != null
-        && gui.getGuiConfig().getDisabledFilters().contains(key)) {
+    if (gui.guiConfig.disabledFilters != null && gui.guiConfig.disabledFilters.contains(key)) {
       return;
     }
     registeredFilters.put(key, new FilterRegistration(filter, buttons, isHidden));
@@ -61,7 +60,7 @@ public class FilterManager {
       boolean isActive = activeStates.getOrDefault(key, false);
 
       if (!reg.isHidden && reg.buttons() != null) {
-        ButtonConfig button = isActive ? reg.buttons().inactive() : reg.buttons().active();
+        ButtonConfig button = isActive ? reg.buttons().inactive : reg.buttons().active;
         GuiUtils.setUpButton(
             gui,
             button,

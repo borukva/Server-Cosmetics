@@ -144,7 +144,7 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void validateTypeFilter() {
-    if (selectedSlot == null || typeFilter.equals(CosmeticTypeFilter.ALL)) {
+    if (typeFilter.equals(CosmeticTypeFilter.ALL)) {
       return;
     }
     List<ItemType> options = typeFilter.type() == null ? List.of() : getTypeFilterOptions();
@@ -342,18 +342,19 @@ public class CosmeticsGui extends SimpleGui {
 
   private List<ItemType> getTypeFilterOptions() {
     if (selectedSlot == null) {
-      return List.of();
+      return CustomItemRegistry.getCosmeticsList().stream()
+          .map(CustomItemEntry::type)
+          .filter(type -> type != ItemType.ITEM_SKIN)
+          .distinct()
+          .toList();
     }
     return CosmeticTypeFilter.typeOptions(
         selectedSlot.itemType, CustomItemRegistry.getCosmeticsList());
   }
 
   private void drawTypeFilterButton() {
-    if (selectedSlot == null) {
-      return;
-    }
     List<ItemType> options = getTypeFilterOptions();
-    if (options.size() <= 1 && !hasDyeableItems()) {
+    if (selectedSlot != null && options.size() <= 1 && !hasDyeableItems()) {
       return;
     }
     int slotIndex = config.typeFilterButtonIndex;
@@ -384,9 +385,6 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawAvailableFilterButton() {
-    if (selectedSlot == null) {
-      return;
-    }
     int slotIndex = config.availableFilterButtonIndex;
     ItemStack item = new ItemStack(availabilityFilterIcon(availableOnly));
     Component name =
@@ -428,13 +426,15 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private List<CustomItemEntry> getFilteredItems() {
-    if (selectedSlot == null) {
-      return List.of();
-    }
-    Set<ItemType> typeSet = Set.copyOf(selectedSlot.itemType.getMatchingTypes());
+    Set<ItemType> typeSet =
+        selectedSlot == null ? Set.of() : Set.copyOf(selectedSlot.itemType.getMatchingTypes());
     return CustomItemRegistry.getCosmeticsList().stream()
         .filter(typeFilter)
-        .filter(entry -> typeSet.contains(entry.type()))
+        .filter(
+            entry ->
+                selectedSlot == null
+                    ? entry.type() != ItemType.ITEM_SKIN
+                    : typeSet.contains(entry.type()))
         .filter(
             entry ->
                 !availableOnly
@@ -445,7 +445,8 @@ public class CosmeticsGui extends SimpleGui {
 
   private boolean hasDyeableItems() {
     if (selectedSlot == null) {
-      return false;
+      return CustomItemRegistry.getCosmeticsList().stream()
+          .anyMatch(entry -> entry.type() != ItemType.ITEM_SKIN && entry.dyeable());
     }
     List<ItemType> matchingTypes = selectedSlot.itemType.getMatchingTypes();
     return CustomItemRegistry.getCosmeticsList().stream()
@@ -469,10 +470,6 @@ public class CosmeticsGui extends SimpleGui {
 
   private void drawGridItems() {
     List<Integer> gridSlots = config.gridSlots;
-    if (selectedSlot == null) {
-      return;
-    }
-
     List<CustomItemEntry> filteredItems = getFilteredItems();
     int itemsPerPage = gridSlots.size();
     int startIndex = currentPage * itemsPerPage;
@@ -495,9 +492,10 @@ public class CosmeticsGui extends SimpleGui {
           continue;
         }
 
+        ItemType slotType =
+            selectedSlot == null ? entry.type().equippedSlotType() : selectedSlot.itemType;
         if (entry.dyeable()) {
-          OpenColorPickerAction colorPickerAction =
-              new OpenColorPickerAction(selectedSlot.itemType);
+          OpenColorPickerAction colorPickerAction = new OpenColorPickerAction(slotType);
           element.setCallback(
               (_, _, _, _) -> {
                 colorPickerAction.execute(player, entry, this);
@@ -508,7 +506,7 @@ public class CosmeticsGui extends SimpleGui {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(
               (_, _, _, _) -> {
-                equipAction.execute(player, entry, selectedSlot.itemType);
+                equipAction.execute(player, entry, slotType);
                 refreshRecentCosmetics();
                 populateGui();
               });

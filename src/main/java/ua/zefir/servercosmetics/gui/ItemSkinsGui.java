@@ -143,5 +143,6 @@ public class ItemSkinsGui {
         DataComponents.CUSTOM_DATA,
         CustomData.EMPTY,
         comp -> comp.update(nbt -> nbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
+    targetStack.remove(DataComponents.ITEM_MODEL);
   }
 }

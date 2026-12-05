@@ -32,7 +32,7 @@ class ItemSkinsRemovalTest {
   }
 
   @Test
-  void removalPreservesOriginalModelAndUnrelatedItemData() {
+  void removalClearsModelAndPreservesUnrelatedItemData() {
     var stack = skinnedAxe();
     stack.set(DataComponents.CUSTOM_NAME, Component.literal("My axe"));
     stack.set(DataComponents.DAMAGE, 17);
@@ -47,8 +47,7 @@ class ItemSkinsRemovalTest {
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
     assertEquals(
         "preserved", stack.get(DataComponents.CUSTOM_DATA).copyTag().getStringOr("unrelated", ""));
-    assertEquals(
-        Identifier.parse("servercosmetics:axe_dark_queen"), stack.get(DataComponents.ITEM_MODEL));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
     assertEquals("My axe", stack.get(DataComponents.CUSTOM_NAME).getString());
     assertEquals(17, stack.get(DataComponents.DAMAGE));
     assertEquals(new DyedItemColor(0x123456), stack.get(DataComponents.DYED_COLOR));
@@ -67,7 +66,7 @@ class ItemSkinsRemovalTest {
   }
 
   @Test
-  void removalPreservesAnotherModsBaseModel() {
+  void removalClearsModelRegardlessOfNamespaceWhenMarkerIsPresent() {
     var stack = skinnedAxe();
     stack.set(DataComponents.ITEM_MODEL, Identifier.parse("othermod:special_axe"));
 
@@ -75,11 +74,11 @@ class ItemSkinsRemovalTest {
 
     assertFalse(
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
-    assertEquals(Identifier.parse("othermod:special_axe"), stack.get(DataComponents.ITEM_MODEL));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
   }
 
   @Test
-  void removingSkinWithoutPersistedModelKeepsTheVanillaModel() {
+  void removalClearsVanillaModelWhenMarkerIsPresent() {
     var stack = skinnedAxe();
     stack.set(DataComponents.ITEM_MODEL, Identifier.parse("minecraft:netherite_axe"));
 
@@ -87,7 +86,7 @@ class ItemSkinsRemovalTest {
 
     assertFalse(
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
-    assertEquals(Identifier.parse("minecraft:netherite_axe"), stack.get(DataComponents.ITEM_MODEL));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
   }
 
   @Test

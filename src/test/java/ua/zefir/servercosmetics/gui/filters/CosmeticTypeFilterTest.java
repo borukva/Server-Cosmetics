@@ -50,7 +50,7 @@ class CosmeticTypeFilterTest {
   }
 
   private static CustomItemEntry entry(ItemType type, boolean dyeable) {
-    return new CustomItemEntry("test", "", null, () -> null, type, "", 0, dyeable, null);
+    return new CustomItemEntry("test", "", null, () -> null, type, "", 0, null, dyeable, null);
   }
 
   @Test

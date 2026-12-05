@@ -94,6 +94,6 @@ class ItemSkinsSelectionTest {
   private static CustomItemEntry entry(net.minecraft.world.item.Item item) {
     var id = item == Items.PAPER ? "paper" : "diamond";
     return new CustomItemEntry(
-        id, "", Component.literal(id), () -> new ItemStack(item), null, id, 0, false, null);
+        id, "", Component.literal(id), () -> new ItemStack(item), null, id, 0, null, false, null);
   }
 }

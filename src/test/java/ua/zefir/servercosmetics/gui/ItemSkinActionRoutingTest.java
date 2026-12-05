@@ -29,6 +29,6 @@ class ItemSkinActionRoutingTest {
   }
 
   private static CustomItemEntry entry(ItemType type, boolean dyeable) {
-    return new CustomItemEntry("skin", "", null, () -> null, type, "paper", 0, dyeable, null);
+    return new CustomItemEntry("skin", "", null, () -> null, type, "paper", 0, null, dyeable, null);
   }
 }

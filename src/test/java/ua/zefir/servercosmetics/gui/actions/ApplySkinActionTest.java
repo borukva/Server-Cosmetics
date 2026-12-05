@@ -70,6 +70,15 @@ class ApplySkinActionTest {
 
   private static CustomItemEntry entry(ItemStack stack) {
     return new CustomItemEntry(
-        "new_skin", "", Component.literal("Skin"), () -> stack, null, "paper", 0, false, null);
+        "new_skin",
+        "",
+        Component.literal("Skin"),
+        () -> stack,
+        null,
+        "paper",
+        0,
+        null,
+        false,
+        null);
   }
 }

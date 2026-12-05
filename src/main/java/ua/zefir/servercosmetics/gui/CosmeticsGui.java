@@ -5,6 +5,7 @@ import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -404,7 +405,7 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawSortByButton() {
-    if (selectedSlot == null || getFilteredItems().isEmpty()) {
+    if (getFilteredItems().isEmpty()) {
       return;
     }
     int slotIndex = config.sortByButtonIndex;
@@ -462,9 +463,39 @@ public class CosmeticsGui extends SimpleGui {
           Comparator.comparingLong((CustomItemEntry e) -> recentCosmetics.getOrDefault(e.id(), 0L))
               .reversed()
               .thenComparing(e -> Utils.getSortablePriority(e.sortingPriority()));
-      default ->
-          Comparator.comparing(
-              (CustomItemEntry e) -> Utils.getSortablePriority(e.sortingPriority()));
+      default -> createDefaultSortComparator(CustomItemRegistry.getCosmeticsList());
+    };
+  }
+
+  static Comparator<CustomItemEntry> createDefaultSortComparator(List<CustomItemEntry> catalog) {
+    Map<String, Integer> groupPriorities = new HashMap<>();
+    for (CustomItemEntry entry : catalog) {
+      if (entry.sortGroup() == null || entry.type() == ItemType.ITEM_SKIN) {
+        continue;
+      }
+      groupPriorities.merge(
+          entry.sortGroup(), Utils.getSortablePriority(entry.sortingPriority()), Math::min);
+    }
+
+    return Comparator.comparingInt(
+            (CustomItemEntry entry) ->
+                groupPriorities.getOrDefault(
+                    entry.sortGroup(), Utils.getSortablePriority(entry.sortingPriority())))
+        .thenComparing(
+            entry ->
+                entry.sortGroup() == null ? "item:" + entry.id() : "group:" + entry.sortGroup())
+        .thenComparingInt(entry -> getSortSlotOrder(entry.type()))
+        .thenComparingInt(entry -> Utils.getSortablePriority(entry.sortingPriority()))
+        .thenComparing(CustomItemEntry::id);
+  }
+
+  private static int getSortSlotOrder(ItemType type) {
+    return switch (type.equippedSlotType()) {
+      case HAT -> 0;
+      case CHESTPLATE -> 1;
+      case LEGGINGS -> 2;
+      case BOOTS -> 3;
+      default -> 4;
     };
   }
 

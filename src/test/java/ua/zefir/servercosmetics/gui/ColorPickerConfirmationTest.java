@@ -87,7 +87,7 @@ class ColorPickerConfirmationTest {
 
   private static CustomItemEntry entry(ItemStack template) {
     return new CustomItemEntry(
-        "skin", "", Component.literal("Skin"), () -> template, null, "paper", 0, true, null);
+        "skin", "", Component.literal("Skin"), () -> template, null, "paper", 0, null, true, null);
   }
 
   private static ItemStack stack(int color) {

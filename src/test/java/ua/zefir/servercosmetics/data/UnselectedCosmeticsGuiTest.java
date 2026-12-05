@@ -39,7 +39,7 @@ class UnselectedCosmeticsGuiTest {
       getFilteredItems.setAccessible(true);
       List<CustomItemEntry> items = (List<CustomItemEntry>) getFilteredItems.invoke(gui);
       assertEquals(
-          List.of("hat", "boots", "body"), items.stream().map(CustomItemEntry::id).toList());
+          List.of("body", "boots", "hat"), items.stream().map(CustomItemEntry::id).toList());
 
       typeFilter.set(gui, new CosmeticTypeFilter(ItemType.BOOTS, false));
       items = (List<CustomItemEntry>) getFilteredItems.invoke(gui);
@@ -64,6 +64,7 @@ class UnselectedCosmeticsGuiTest {
   }
 
   private static CustomItemEntry entry(String id, ItemType type) {
-    return new CustomItemEntry(id, "", null, () -> null, type, "", 1, type == ItemType.BOOTS, null);
+    return new CustomItemEntry(
+        id, "", null, () -> null, type, "", 1, null, type == ItemType.BOOTS, null);
   }
 }

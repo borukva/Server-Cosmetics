@@ -13,6 +13,30 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 | `CHESTPLATE_BODY_COSMETIC`,`LEGGINGS_BODY_COSMETIC`, `BOOTS_BODY_COSMETIC`, `HAT_BODY_COSMETIC` | Body cosmetic occupying armor slots            | Automatically determined by type                                                          |
 | _(no `type` field)_                                                                             | Item skin                                      | Specified via `material` (can be a list)                                                  |
 
+## Cosmetic sorting groups
+
+Set the optional `sortGroup` field to the same value on cosmetics that should appear together:
+
+```json5
+// Each piece of an armor set:
+{
+  sortGroup: "elf",
+}
+```
+
+```json5
+// Each hat in a themed collection:
+{
+  sortGroup: "christmas_hats",
+}
+```
+
+Groups apply in the cosmetics menu's **Default** sort mode, with or without a selected equipment slot. **Name** and **Recent** sorting are unchanged. Item skins are unaffected.
+
+The group's priority is the lowest nonzero `sortingPriority` among all its cosmetics, even when some are filtered out. A group with only zero priorities appears last. Inside a group, cosmetics are ordered by equipment slot (head, chest, legs, feet, body), then their own priority, then ID. Hats in the same group therefore follow their own priorities. No unique priority ranges are needed for different sets.
+
+Ungrouped cosmetics retain their own priority; equal priorities are ordered deterministically by ID. Group ties are ordered by the case-sensitive group ID, with groups before ungrouped cosmetics at the same priority. One cosmetic can belong to only one group. Missing or blank `sortGroup` means no group; surrounding whitespace is trimmed. Groups may continue onto the next page.
+
 ## Hats
 
 **File: `ServerCosmetics/Cosmetics/hats/top_hat.json5`**

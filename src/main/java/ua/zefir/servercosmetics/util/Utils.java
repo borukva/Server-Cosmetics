@@ -261,13 +261,6 @@ public class Utils {
     return stack;
   }
 
-  public static void resetLegacyItemSkinModel(ItemStack stack, String cosmeticId) {
-    CustomItemEntry skin = getStackCosmetic(stack, cosmeticId);
-    if (skin != null && skin.type() == ItemType.ITEM_SKIN) {
-      resetMatchingItemModel(stack, skin.itemStack());
-    }
-  }
-
   private static void resetMatchingItemModel(ItemStack stack, ItemStack template) {
     Identifier skinModel = template.get(DataComponents.ITEM_MODEL);
     if (skinModel != null && skinModel.equals(stack.get(DataComponents.ITEM_MODEL))) {
@@ -275,7 +268,7 @@ public class Utils {
     }
   }
 
-  private static CustomItemEntry getStackCosmetic(ItemStack stack, String cosmeticId) {
+  public static CustomItemEntry getStackCosmetic(ItemStack stack, String cosmeticId) {
     CustomItemEntry entry = CustomItemRegistry.getCosmetic(cosmeticId);
     if (entry == null) {
       Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());

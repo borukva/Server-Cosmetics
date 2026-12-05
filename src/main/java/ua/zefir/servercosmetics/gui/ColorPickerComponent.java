@@ -105,14 +105,25 @@ public class ColorPickerComponent {
     ItemStack original = target.copy();
     new ColorPickerComponent(
             player,
-            entry.itemStack(),
+            itemSkinColorPreview(entry, target),
             colored -> {
               boolean applied =
                   applyItemSkinColor(
                       target, original, findLiveTarget(player, target), entry, colored);
-              if (applied) ItemSkinsGui.refreshSelectedItem(parentGui, target);
+              if (applied) {
+                ItemSkinsGui.refreshSelectedItem(parentGui, target);
+                parentGui.open();
+              }
             })
         .open();
+  }
+
+  static ItemStack itemSkinColorPreview(CustomItemEntry entry, ItemStack target) {
+    var preview = entry.itemStack().copy();
+    if (entry == ItemSkinsGui.getRecolorableSkin(target) && target.has(DataComponents.DYED_COLOR)) {
+      preview.set(DataComponents.DYED_COLOR, target.get(DataComponents.DYED_COLOR));
+    }
+    return preview;
   }
 
   private static ItemStack findLiveTarget(ServerPlayer player, ItemStack target) {
@@ -173,7 +184,7 @@ public class ColorPickerComponent {
 
     public void drawBaseColorSlots() {
       ItemStack templateStack;
-      if (usePaintBrushView.getValue() && config.paintItemStack() != null) {
+      if (usePaintBrushView.booleanValue() && config.paintItemStack() != null) {
         templateStack = new ItemStack(config.colorPicker.resolvedCarrierItem);
         templateStack.set(
             DataComponents.ITEM_MODEL, config.paintItemStack().get(DataComponents.ITEM_MODEL));
@@ -200,7 +211,7 @@ public class ColorPickerComponent {
               baseColorDisplaySlots.get(i),
               GuiElementBuilder.from(displayColorStack)
                   .setCallback(
-                      (clickIndex, clickType, actionType, gui) -> {
+                      () -> {
                         selectedBaseColorSlotIndex.setValue(finalI);
                         drawGradientSlots();
                       }));
@@ -216,11 +227,11 @@ public class ColorPickerComponent {
     }
 
     private void drawGradientSlots() {
-      if (selectedBaseColorSlotIndex.getValue() < 0
-          || selectedBaseColorSlotIndex.getValue() >= config.colorPicker.hexValues.size()) {
+      if (selectedBaseColorSlotIndex.intValue() < 0
+          || selectedBaseColorSlotIndex.intValue() >= config.colorPicker.hexValues.size()) {
         return;
       }
-      String baseHex = config.colorPicker.hexValues.get(selectedBaseColorSlotIndex.getValue());
+      String baseHex = config.colorPicker.hexValues.get(selectedBaseColorSlotIndex.intValue());
       Color baseColor;
       try {
         baseColor = new Color(Integer.parseInt(baseHex, 16));
@@ -230,7 +241,7 @@ public class ColorPickerComponent {
       }
 
       ItemStack gradientItem;
-      if (usePaintBrushView.getValue() && config.paintItemStack() != null) {
+      if (usePaintBrushView.booleanValue() && config.paintItemStack() != null) {
         gradientItem = new ItemStack(config.colorPicker.resolvedCarrierItem);
         gradientItem.set(
             DataComponents.ITEM_MODEL, config.paintItemStack().get(DataComponents.ITEM_MODEL));
@@ -253,7 +264,8 @@ public class ColorPickerComponent {
             (baseColor.getRed() == baseColor.getGreen()
                     && baseColor.getRed() == baseColor.getBlue())
                 ? new Color(Color.HSBtoRGB(hsv[0], 0, brightnessFactor))
-                : new Color(Color.HSBtoRGB(hsv[0], saturation.getValue() / 100F, brightnessFactor));
+                : new Color(
+                    Color.HSBtoRGB(hsv[0], saturation.floatValue() / 100F, brightnessFactor));
 
         int stepColorRgb = gradientStepColor.getRGB();
         gradientItem.set(DataComponents.DYED_COLOR, new DyedItemColor(stepColorRgb));
@@ -286,7 +298,7 @@ public class ColorPickerComponent {
           config.buttons.decreaseBrightness,
           () -> {
             saturation.subtract(config.colorPicker.saturationAdjustmentValue);
-            if (saturation.getValue() < config.colorPicker.saturation.minimum) {
+            if (saturation.floatValue() < config.colorPicker.saturation.minimum) {
               saturation.setValue(config.colorPicker.saturation.minimum);
             }
             drawGradientSlots();
@@ -297,7 +309,7 @@ public class ColorPickerComponent {
           config.buttons.increaseBrightness,
           () -> {
             saturation.add(config.colorPicker.saturationAdjustmentValue);
-            if (saturation.getValue() > config.colorPicker.saturation.maximum) {
+            if (saturation.floatValue() > config.colorPicker.saturation.maximum) {
               saturation.setValue(config.colorPicker.saturation.maximum);
             }
             drawGradientSlots();
@@ -309,7 +321,7 @@ public class ColorPickerComponent {
           this,
           config.buttons.toggleColorView,
           () -> {
-            usePaintBrushView.setValue(!usePaintBrushView.getValue());
+            usePaintBrushView.setValue(!usePaintBrushView.booleanValue());
             drawBaseColorSlots();
           });
     }

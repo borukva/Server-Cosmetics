@@ -36,6 +36,9 @@ public final class Json5ConfigStore {
         changed = mergeMissing(json, defaultJson);
       }
 
+      if (type == CosmeticsGuiConfig.class) {
+        changed |= CosmeticsGuiConfig.migrateLegacyMessages(json);
+      }
       if (changed) {
         write(path, json);
       }

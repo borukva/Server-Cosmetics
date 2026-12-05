@@ -22,9 +22,14 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.ItemLore;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ua.zefir.servercosmetics.config.ItemSkinsGuiConfig;
+import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.data.CustomItemRegistry;
+import ua.zefir.servercosmetics.data.ItemType;
 
 class ItemSkinsPreviewTest {
   @BeforeAll
@@ -79,16 +84,152 @@ class ItemSkinsPreviewTest {
 
   @Test
   void rightClickRemovesOnlyTheSkinAndRefreshesTheRealPreview() {
-    for (var click : List.of(ClickType.MOUSE_RIGHT, ClickType.MOUSE_RIGHT_SHIFT)) {
+    var gui = gui(5, 4);
+    var target = target();
+    ItemSkinsGui.refreshSelectedItem(gui, target);
+    gui.getGuiElement(5).getGuiCallback().click(5, ClickType.MOUSE_RIGHT, null, gui);
+    assertFalse(
+        target.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertTrue(ItemStack.matches(target, gui.getGuiElement(5).getItemStack()));
+    assertNull(gui.getGuiElement(4));
+  }
+
+  @Test
+  void shiftRightClickDoesNotRemoveAnUnknownSkin() {
+    var gui = gui(5, 4);
+    var target = target();
+    var before = target.copy();
+    ItemSkinsGui.refreshSelectedItem(gui, target);
+
+    gui.getGuiElement(5).getGuiCallback().click(5, ClickType.MOUSE_RIGHT_SHIFT, null, gui);
+
+    assertTrue(ItemStack.matches(before, target));
+    assertTrue(ItemStack.matches(before, gui.getGuiElement(5).getItemStack()));
+  }
+
+  @Test
+  void shiftRightClickLeavesNonDyeableSkinUntouched() throws Exception {
+    var entries = registryEntries();
+    var entry = skin(false);
+    entries.add(entry);
+    try {
       var gui = gui(5, 4);
       var target = target();
+      CustomData.update(
+          DataComponents.CUSTOM_DATA,
+          target,
+          tag -> tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, entry.id()));
+      var before = target.copy();
       ItemSkinsGui.refreshSelectedItem(gui, target);
-      gui.getGuiElement(5).getGuiCallback().click(5, click, null, gui);
-      assertFalse(
-          target.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
-      assertTrue(ItemStack.matches(target, gui.getGuiElement(5).getItemStack()));
-      assertNull(gui.getGuiElement(4));
+
+      gui.getGuiElement(5).getGuiCallback().click(5, ClickType.MOUSE_RIGHT_SHIFT, null, gui);
+
+      assertTrue(ItemStack.matches(before, target));
+      assertTrue(ItemStack.matches(before, gui.getGuiElement(5).getItemStack()));
+    } finally {
+      entries.remove(entry);
     }
+  }
+
+  @Test
+  void currentAndLegacyDyeableSkinsShowHintWithoutChangingTheRealItem() throws Exception {
+    var entries = registryEntries();
+    var entry = skin(true);
+    entries.add(entry);
+    try {
+      for (boolean legacy : List.of(false, true)) {
+        var gui = gui(5, 4);
+        var target = target();
+        CustomData.update(
+            DataComponents.CUSTOM_DATA,
+            target,
+            tag -> {
+              tag.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID);
+              tag.putString(
+                  legacy ? "itemSkinsID" : NEW_NBT_KEY_CUSTOM_ITEM_ID,
+                  legacy ? "test_preview_recolor" : entry.id());
+            });
+        ItemSkinsGui.refreshSelectedItem(gui, target);
+        assertEquals(
+            List.of("", "servercosmetics.gui.recolor_hint"),
+            gui.getGuiElement(5).getItemStack().get(DataComponents.LORE).lines().stream()
+                .map(Component::getString)
+                .toList());
+
+        target.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Original lore"))));
+        var before = target.copy();
+        ItemSkinsGui.refreshSelectedItem(gui, target);
+        ItemSkinsGui.refreshSelectedItem(gui, target);
+        assertTrue(ItemStack.matches(before, target));
+        var lore = gui.getGuiElement(5).getItemStack().get(DataComponents.LORE);
+        assertNotNull(lore);
+        assertEquals(
+            List.of("Original lore", "", "servercosmetics.gui.recolor_hint"),
+            lore.lines().stream().map(Component::getString).toList());
+      }
+    } finally {
+      entries.remove(entry);
+    }
+  }
+
+  @Test
+  void pickerPreviewKeepsAppliedColorButNotForADifferentSkin() throws Exception {
+    var entries = registryEntries();
+    var entry = skin(true);
+    entries.add(entry);
+    try {
+      var target = target();
+      target.set(DataComponents.DYED_COLOR, new DyedItemColor(0x123456));
+      for (String id : List.of(entry.id(), "test_preview_recolor")) {
+        CustomData.update(
+            DataComponents.CUSTOM_DATA,
+            target,
+            tag -> tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, id));
+
+        var preview = ColorPickerComponent.itemSkinColorPreview(entry, target);
+
+        assertEquals(0x123456, preview.get(DataComponents.DYED_COLOR).rgb());
+        assertEquals(0xFFFFFF, entry.itemStack().get(DataComponents.DYED_COLOR).rgb());
+        assertEquals("Target", target.get(DataComponents.CUSTOM_NAME).getString());
+      }
+      CustomData.update(
+          DataComponents.CUSTOM_DATA,
+          target,
+          tag -> tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, "another_skin"));
+      assertEquals(
+          0xFFFFFF,
+          ColorPickerComponent.itemSkinColorPreview(entry, target)
+              .get(DataComponents.DYED_COLOR)
+              .rgb());
+    } finally {
+      entries.remove(entry);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<CustomItemEntry> registryEntries() throws Exception {
+    var field = CustomItemRegistry.class.getDeclaredField("catalog");
+    field.setAccessible(true);
+    var catalog = field.get(null);
+    var entries = catalog.getClass().getDeclaredField("entries");
+    entries.setAccessible(true);
+    return (List<CustomItemEntry>) entries.get(catalog);
+  }
+
+  private static CustomItemEntry skin(boolean dyeable) {
+    var template = new ItemStack(Items.PAPER);
+    template.set(DataComponents.DYED_COLOR, new DyedItemColor(0xFFFFFF));
+    return new CustomItemEntry(
+        "test_preview_recolor_minecraft:paper",
+        "test.recolor",
+        Component.literal("Skin"),
+        () -> template,
+        ItemType.ITEM_SKIN,
+        "minecraft:paper",
+        0,
+        null,
+        dyeable,
+        null);
   }
 
   @Test

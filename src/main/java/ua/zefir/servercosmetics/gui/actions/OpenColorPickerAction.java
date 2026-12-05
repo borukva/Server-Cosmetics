@@ -7,6 +7,7 @@ import net.minecraft.server.permissions.PermissionLevel;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.gui.ColorPickerComponent;
+import ua.zefir.servercosmetics.gui.CosmeticsGui;
 import ua.zefir.servercosmetics.gui.core.ItemAction;
 
 public class OpenColorPickerAction implements ItemAction {
@@ -24,8 +25,14 @@ public class OpenColorPickerAction implements ItemAction {
     new ColorPickerComponent(
             player,
             entry.itemStack(),
-            coloredStack ->
-                new EquipCosmeticAction().execute(player, entry, coloredStack, targetType))
+            coloredStack -> {
+              new EquipCosmeticAction().execute(player, entry, coloredStack, targetType);
+              if (gui instanceof CosmeticsGui cosmeticsGui) {
+                cosmeticsGui.reopenAfterColorSelection();
+              } else {
+                gui.open();
+              }
+            })
         .open();
   }
 }

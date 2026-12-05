@@ -16,9 +16,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
 import ua.zefir.servercosmetics.config.ItemSkinsGuiConfig;
+import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.data.ItemType;
+import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
 import ua.zefir.servercosmetics.gui.filters.FilterManager;
 import ua.zefir.servercosmetics.gui.filters.PermissionFilter;
@@ -102,17 +106,41 @@ public class ItemSkinsGui {
       GuiUtils.setUpButton(gui, config.buttons.selectItem, () -> {}, promptSlot);
       return;
     }
-    var preview =
+    var preview = targetStack.copy();
+    if (getRecolorableSkin(targetStack) != null) {
+      preview.update(
+          DataComponents.LORE,
+          ItemLore.EMPTY,
+          lore ->
+              lore.withLineAdded(Component.empty())
+                  .withLineAdded(Component.translatable("servercosmetics.gui.recolor_hint")));
+    }
+    gui.setSlot(
+        itemSlot,
         new SimpleGuiElement(
-            targetStack.copy(),
-            (_, click, _, _) -> handleSelectedItemClick(gui, targetStack, click));
-    gui.setSlot(itemSlot, preview);
+            preview, (_, click, _, _) -> handleSelectedItemClick(gui, targetStack, click)));
+  }
+
+  static CustomItemEntry getRecolorableSkin(ItemStack target) {
+    var data = target.get(DataComponents.CUSTOM_DATA);
+    if (data == null) return null;
+    String id = NbtDataFixer.getCosmeticItemId(data.copyTag());
+    if (id == null) return null;
+    var entry = Utils.getStackCosmetic(target, id);
+    return entry != null && entry.type() == ItemType.ITEM_SKIN && entry.dyeable() ? entry : null;
   }
 
   private static void handleSelectedItemClick(
       PagedItemDisplayGui gui, ItemStack target, ClickType click) {
     if (!click.isRight) {
       setupDynamicSlots(gui, ItemStack.EMPTY);
+      return;
+    }
+    if (click.shift) {
+      var entry = getRecolorableSkin(target);
+      if (entry != null) {
+        ColorPickerComponent.openForItemSkin(gui.getPlayer(), entry, target, gui);
+      }
       return;
     }
     removeSkin(target);
@@ -147,10 +175,10 @@ public class ItemSkinsGui {
     if (!hasCurrentId && !tag.contains(OLD_NBT_KEY_ITEM_SKIN_ID)) {
       return;
     }
-    if (hasCurrentId) {
-      targetStack.remove(DataComponents.ITEM_MODEL);
-    } else {
-      Utils.resetLegacyItemSkinModel(targetStack, tag.getStringOr(OLD_NBT_KEY_ITEM_SKIN_ID, ""));
+    var model = targetStack.get(DataComponents.ITEM_MODEL);
+    if (model != null && model.getNamespace().equals(ModInit.MOD_ID)) {
+      targetStack.set(
+          DataComponents.ITEM_MODEL, targetStack.getPrototype().get(DataComponents.ITEM_MODEL));
     }
     tag.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID);
     tag.remove(OLD_NBT_KEY_ITEM_SKIN_ID);

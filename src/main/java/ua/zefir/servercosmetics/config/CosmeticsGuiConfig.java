@@ -3,11 +3,15 @@ package ua.zefir.servercosmetics.config;
 import static ua.zefir.servercosmetics.ModInit.id;
 
 import blue.endless.jankson.Comment;
+import blue.endless.jankson.JsonObject;
+import blue.endless.jankson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -85,6 +89,41 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   @Override
   protected AbstractGuiConfig loadConfig() {
     return Json5ConfigStore.load(configFilePath, CosmeticsGuiConfig.class, CosmeticsGuiConfig::new);
+  }
+
+  static boolean migrateLegacyMessages(JsonObject config) {
+    if (!(config.get("messages") instanceof JsonObject messages)) return false;
+    var arguments =
+        Map.of(
+            "selectedSlot", List.of("slot"),
+            "presetSlotNone", List.of("slot"),
+            "presetSlotCosmetic", List.of("slot", "cosmetic"),
+            "presetSlotUnknown", List.of("slot"),
+            "typeFilterSpecific", List.of("type"));
+    var pattern = Pattern.compile("%%|%s");
+    boolean changed = false;
+    for (var entry : arguments.entrySet()) {
+      String template = messages.get(String.class, entry.getKey());
+      if (template == null || template.contains("${") || template.contains("<lang")) continue;
+      var matcher = pattern.matcher(template);
+      var migrated = new StringBuilder();
+      int argument = 0;
+      while (matcher.find()) {
+        String replacement = matcher.group();
+        if (replacement.equals("%s")) {
+          if (argument < entry.getValue().size()) {
+            replacement = "${" + entry.getValue().get(argument) + "}";
+          }
+          argument++;
+        }
+        matcher.appendReplacement(migrated, Matcher.quoteReplacement(replacement));
+      }
+      if (argument == 0 || argument > entry.getValue().size()) continue;
+      matcher.appendTail(migrated);
+      messages.put(entry.getKey(), new JsonPrimitive(migrated.toString()));
+      changed = true;
+    }
+    return changed;
   }
 
   @Override

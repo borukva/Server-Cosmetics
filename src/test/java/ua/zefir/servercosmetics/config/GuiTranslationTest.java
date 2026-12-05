@@ -2,6 +2,7 @@ package ua.zefir.servercosmetics.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.impl.FabricLoaderImpl;
@@ -11,9 +12,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
 
 class GuiTranslationTest {
+  @TempDir Path directory;
+
   @BeforeAll
   static void initialize() throws Exception {
     if (FabricLauncherBase.getLauncher() == null) new Knot(EnvType.SERVER);
@@ -26,6 +30,88 @@ class GuiTranslationTest {
   void guiDefaultsUseDifferentTranslatableTitles() {
     assertEquals("<lang 'servercosmetics.gui.cosmetics_title'>", new CosmeticsGuiConfig().guiName);
     assertEquals("<lang 'servercosmetics.gui.item_skins_title'>", new ItemSkinsGuiConfig().guiName);
+  }
+
+  @Test
+  void loadingLegacyMessagesMigratesOnlyTheirArgumentsAndKeepsComponents() throws Exception {
+    var config = new CosmeticsGuiConfig();
+    config.configFilePath = directory.resolve("CosmeticsGUI.json5");
+    Files.writeString(
+        config.configFilePath,
+        """
+        { messages: {
+          selectedSlot: "&eChosen: %s",
+          presetSlotNone: "&8%s: Empty",
+          presetSlotCosmetic: "&7%s: &f%s",
+          presetSlotUnknown: "&8%s: Unknown",
+          typeFilterSpecific: "&bType: %s",
+          selected: "Custom selection"
+        }, customSetting: "keep me" }
+        """);
+
+    var loaded = (CosmeticsGuiConfig) config.loadConfig();
+
+    assertEquals("&eChosen: ${slot}", loaded.messages.selectedSlot);
+    assertEquals("&8${slot}: Empty", loaded.messages.presetSlotNone);
+    assertEquals("&7${slot}: &f${cosmetic}", loaded.messages.presetSlotCosmetic);
+    assertEquals("&8${slot}: Unknown", loaded.messages.presetSlotUnknown);
+    assertEquals("&bType: ${type}", loaded.messages.typeFilterSpecific);
+    assertEquals("Custom selection", loaded.messages.selected);
+    var result =
+        loaded.presetSlotCosmeticMessage(
+            Component.translatable("slot.test"), Component.translatable("cosmetic.test"));
+    assertTrue(containsKey(result, "slot.test"));
+    assertTrue(containsKey(result, "cosmetic.test"));
+    assertEquals(
+        "keep me",
+        Json5ConfigStore.loadObject(config.configFilePath).get(String.class, "customSetting"));
+    String saved = Files.readString(config.configFilePath);
+    assertTrue(saved.contains("${cosmetic}"));
+    config.loadConfig();
+    assertEquals(saved, Files.readString(config.configFilePath));
+  }
+
+  @Test
+  void migrationLeavesNamedAndNativeTemplatesUnchangedAndSkipsEscapedPercents() throws Exception {
+    var config = new CosmeticsGuiConfig();
+    config.configFilePath = directory.resolve("CosmeticsGUI.json5");
+    Files.writeString(
+        config.configFilePath,
+        """
+        { messages: {
+          selectedSlot: "<yellow>${slot}",
+          presetSlotNone: "<lang 'none.test' '${slot}'>",
+          presetSlotCosmetic: "%%s: %s / %s"
+        } }
+        """);
+
+    var loaded = (CosmeticsGuiConfig) config.loadConfig();
+
+    assertEquals("<yellow>${slot}", loaded.messages.selectedSlot);
+    assertEquals("<lang 'none.test' '${slot}'>", loaded.messages.presetSlotNone);
+    assertEquals("%%s: ${slot} / ${cosmetic}", loaded.messages.presetSlotCosmetic);
+  }
+
+  @Test
+  void migrationPreservesNamedNativeAndUnsupportedTemplatesAcrossReloads() throws Exception {
+    var config = new CosmeticsGuiConfig();
+    config.configFilePath = directory.resolve("CosmeticsGUI.json5");
+    Files.writeString(
+        config.configFilePath,
+        """
+        { messages: {
+          selectedSlot: "${slot}: literal %s",
+          presetSlotNone: "<lang 'none.test' 'literal %s'>",
+          presetSlotCosmetic: "%s / %s / %s"
+        } }
+        """);
+
+    for (int load = 0; load < 2; load++) {
+      var loaded = (CosmeticsGuiConfig) config.loadConfig();
+      assertEquals("${slot}: literal %s", loaded.messages.selectedSlot);
+      assertEquals("<lang 'none.test' 'literal %s'>", loaded.messages.presetSlotNone);
+      assertEquals("%s / %s / %s", loaded.messages.presetSlotCosmetic);
+    }
   }
 
   @Test

@@ -32,7 +32,7 @@ class ItemSkinsRemovalTest {
   }
 
   @Test
-  void removalClearsModelAndPreservesUnrelatedItemData() {
+  void removalRestoresVanillaModelAndPreservesUnrelatedItemData() {
     var stack = skinnedAxe();
     stack.set(DataComponents.CUSTOM_NAME, Component.literal("My axe"));
     stack.set(DataComponents.DAMAGE, 17);
@@ -49,7 +49,7 @@ class ItemSkinsRemovalTest {
     assertFalse(stack.get(DataComponents.CUSTOM_DATA).copyTag().contains("cosmeticSkinDisabled"));
     assertEquals(
         "preserved", stack.get(DataComponents.CUSTOM_DATA).copyTag().getStringOr("unrelated", ""));
-    assertFalse(stack.has(DataComponents.ITEM_MODEL));
+    assertEquals(Identifier.parse("minecraft:netherite_axe"), stack.get(DataComponents.ITEM_MODEL));
     assertEquals("My axe", stack.get(DataComponents.CUSTOM_NAME).getString());
     assertEquals(17, stack.get(DataComponents.DAMAGE));
     assertEquals(new DyedItemColor(0x123456), stack.get(DataComponents.DYED_COLOR));
@@ -87,7 +87,7 @@ class ItemSkinsRemovalTest {
   }
 
   @Test
-  void removalClearsModelRegardlessOfNamespaceWhenMarkerIsPresent() {
+  void removalPreservesOtherNamespacesWhenMarkerIsPresent() {
     var stack = skinnedAxe();
     stack.set(DataComponents.ITEM_MODEL, Identifier.parse("othermod:special_axe"));
 
@@ -95,11 +95,11 @@ class ItemSkinsRemovalTest {
 
     assertFalse(
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
-    assertFalse(stack.has(DataComponents.ITEM_MODEL));
+    assertEquals(Identifier.parse("othermod:special_axe"), stack.get(DataComponents.ITEM_MODEL));
   }
 
   @Test
-  void removalClearsVanillaModelWhenMarkerIsPresent() {
+  void removalPreservesVanillaModelWhenMarkerIsPresent() {
     var stack = skinnedAxe();
     stack.set(DataComponents.ITEM_MODEL, Identifier.parse("minecraft:netherite_axe"));
 
@@ -107,7 +107,39 @@ class ItemSkinsRemovalTest {
 
     assertFalse(
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertEquals(Identifier.parse("minecraft:netherite_axe"), stack.get(DataComponents.ITEM_MODEL));
+  }
+
+  @Test
+  void removalResetsAnyCosmeticNamespaceModelForCurrentLegacyOrBothMarkers() {
+    for (int markers = 1; markers <= 3; markers++) {
+      var stack = skinnedAxe();
+      stack.set(DataComponents.ITEM_MODEL, Identifier.parse("servercosmetics:unregistered_model"));
+      var tag = new CompoundTag();
+      if ((markers & 1) != 0) tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, "unknown");
+      if ((markers & 2) != 0) tag.putString("itemSkinsID", "unknown");
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+
+      ItemSkinsGui.removeSkin(stack);
+
+      assertEquals(
+          Identifier.parse("minecraft:netherite_axe"), stack.get(DataComponents.ITEM_MODEL));
+      var remaining = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+      assertFalse(remaining.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+      assertFalse(remaining.contains("itemSkinsID"));
+    }
+  }
+
+  @Test
+  void removalLeavesExplicitlyMissingModelMissing() {
+    var stack = skinnedAxe();
+    stack.remove(DataComponents.ITEM_MODEL);
+
+    ItemSkinsGui.removeSkin(stack);
+
     assertFalse(stack.has(DataComponents.ITEM_MODEL));
+    assertFalse(
+        stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
   }
 
   @Test

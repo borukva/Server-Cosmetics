@@ -26,6 +26,8 @@ import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 class PresetSlotHandlerTest {
   @BeforeAll
   static void bootstrapMinecraft() {
+    if (net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher() == null)
+      new net.fabricmc.loader.impl.launch.knot.Knot(net.fabricmc.api.EnvType.SERVER);
     SharedConstants.tryDetectVersion();
     Bootstrap.bootStrap();
     // Unit tests do not load the datapacks that bind item component prototypes in 26.2.
@@ -42,16 +44,20 @@ class PresetSlotHandlerTest {
     configDir.setAccessible(true);
     configDir.set(FabricLoaderImpl.INSTANCE, Path.of("build", "test-config"));
     CosmeticsGuiConfig config = new CosmeticsGuiConfig();
+    config.messages.presetSlotNone = "<dark_gray>${slot}: None";
+    config.messages.presetLoad = "&7Left-click to load";
+    config.messages.presetReset = "&7Shift+Left-click to reset";
+    config.messages.presetOverwrite = "&7Right-click to overwrite";
     config.messages.initialize();
     var slot = new CosmeticsGuiConfig.EquipmentSlot();
     slot.displayName = "Hat";
     assertEquals(
         List.of(
-            "§8Hat: None",
+            "Hat: None",
             "",
-            "§7Left-click to load",
-            "§7Shift+Left-click to reset",
-            "§7Right-click to overwrite"),
+            "Left-click to load",
+            "Shift+Left-click to reset",
+            "Right-click to overwrite"),
         PresetSlotHandler.buildPresetLore(",hat", List.of(slot), config).stream()
             .map(Component::getString)
             .toList());

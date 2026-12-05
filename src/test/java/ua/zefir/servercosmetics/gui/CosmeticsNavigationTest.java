@@ -16,6 +16,8 @@ import ua.zefir.servercosmetics.util.GuiUtils;
 class CosmeticsNavigationTest {
   @BeforeAll
   static void configureLoader() throws Exception {
+    if (net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher() == null)
+      new net.fabricmc.loader.impl.launch.knot.Knot(net.fabricmc.api.EnvType.SERVER);
     var configDir = FabricLoaderImpl.class.getDeclaredField("configDir");
     configDir.setAccessible(true);
     configDir.set(FabricLoaderImpl.INSTANCE, Path.of("build", "test-config"));
@@ -34,6 +36,33 @@ class CosmeticsNavigationTest {
     assertEquals("custom_next", buttons.get(88).textureName);
     assertFalse(buttons.containsKey(47));
     assertFalse(buttons.containsKey(51));
+  }
+
+  @Test
+  void bothRenderersConsumeSharedButtonTranslations() {
+    CosmeticsGuiConfig config = new CosmeticsGuiConfig();
+    config.commonButtons = config.buttons;
+    Map<Integer, ButtonConfig> cosmetics = new HashMap<>();
+    CosmeticsGui.drawNavigation(config, 1, 3, cosmetics::put, slot -> fail());
+    Map<Integer, ButtonConfig> itemSkins = new HashMap<>();
+    PagedItemDisplayGui.drawNavigation(
+        config, 1, config.displaySlots.size() * 3, itemSkins::put, slot -> fail());
+    for (Map<Integer, ButtonConfig> rendered : List.of(cosmetics, itemSkins)) {
+      assertEquals(
+          java.util.Set.of(
+              "<lang 'servercosmetics.gui.back'>", "<lang 'servercosmetics.gui.next'>"),
+          rendered.values().stream()
+              .map(button -> button.name)
+              .collect(java.util.stream.Collectors.toSet()));
+      assertEquals(
+          java.util.Set.of("servercosmetics.gui.back", "servercosmetics.gui.next"),
+          rendered.values().stream()
+              .map(
+                  button ->
+                      ua.zefir.servercosmetics.util.Utils.formatDisplayName(button.name)
+                          .getString())
+              .collect(java.util.stream.Collectors.toSet()));
+    }
   }
 
   @Test

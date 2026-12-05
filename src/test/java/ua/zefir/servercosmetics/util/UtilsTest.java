@@ -59,7 +59,13 @@ class UtilsTest {
   @Test
   void formattedNamesPreserveLegacyColorsAndUnicode() {
     Component name = Utils.formatDisplayName("&a\\u0048at");
-    assertEquals("§aHat", name.getString());
+    assertEquals("Hat", name.getString());
+    name.visit(
+        (style, text) -> {
+          if (!text.isEmpty()) assertEquals(0x55FF55, style.getColor().getValue());
+          return Optional.empty();
+        },
+        Style.EMPTY);
   }
 
   @Test

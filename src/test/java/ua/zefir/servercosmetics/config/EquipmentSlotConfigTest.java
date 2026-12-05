@@ -23,6 +23,12 @@ import ua.zefir.servercosmetics.util.Utils;
 
 class EquipmentSlotConfigTest {
 
+  @org.junit.jupiter.api.BeforeAll
+  static void initializeLoader() {
+    if (net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher() == null)
+      new net.fabricmc.loader.impl.launch.knot.Knot(net.fabricmc.api.EnvType.SERVER);
+  }
+
   @AfterEach
   void clearRequestedModels() {
     RuntimeModelManager.clearRequestedModels();
@@ -43,7 +49,8 @@ class EquipmentSlotConfigTest {
     CosmeticsGuiConfig.Messages defaults = new CosmeticsGuiConfig.Messages();
     JsonObject json = Json5ConfigStore.toObject(defaults, Path.of("CosmeticsGUI.json5"));
 
-    assertEquals("&7Right-click to unequip", json.get(String.class, "unequipCosmeticLore"));
+    assertEquals(
+        "<lang 'servercosmetics.gui.unequip_hint'>", json.get(String.class, "unequipCosmeticLore"));
     assertFalse(json.containsKey("removeCosmetic"));
     assertFalse(json.containsKey("removeCosmeticLore"));
     assertFalse(json.containsKey("unequipCosmeticLoreComponent"));

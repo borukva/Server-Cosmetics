@@ -1,5 +1,5 @@
 {
   material: "netherite_sword",
-  "displayName": "&dDark Queen Sword",
+  "displayName": "<lang 'servercosmetics.item_skin.sword_dark_queen.name'>",
   permission: "itemskins.sword.sword_dark_queen",
 }

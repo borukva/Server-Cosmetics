@@ -1,5 +1,5 @@
 {
   material: "netherite_sword",
-  "displayName": "&dRuby Staff",
+  "displayName": "<lang 'servercosmetics.item_skin.staff_ruby.name'>",
   permission: "itemskins.sword.staff_ruby",
 }

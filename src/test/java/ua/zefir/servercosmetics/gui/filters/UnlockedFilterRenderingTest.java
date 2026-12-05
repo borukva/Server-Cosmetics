@@ -47,17 +47,15 @@ class UnlockedFilterRenderingTest {
     assertTrue(filters.getCombinedPredicate().test(null));
     assertEquals(Items.CHEST, gui.getGuiElement(10).getItemStack().getItem());
     assertEquals(
-        "Show: All",
-        net.minecraft.util.StringDecomposer.getPlainText(
-            gui.getGuiElement(10).getItemStack().get(DataComponents.CUSTOM_NAME)));
+        "servercosmetics.gui.show_all",
+        gui.getGuiElement(10).getItemStack().get(DataComponents.CUSTOM_NAME).getString());
 
     gui.getGuiElement(10).getGuiCallback().click(10, ClickType.MOUSE_LEFT, null, gui);
     assertFalse(filters.getCombinedPredicate().test(null));
     assertEquals(Items.ENDER_CHEST, gui.getGuiElement(10).getItemStack().getItem());
     assertEquals(
-        "Show: Unlocked",
-        net.minecraft.util.StringDecomposer.getPlainText(
-            gui.getGuiElement(10).getItemStack().get(DataComponents.CUSTOM_NAME)));
+        "servercosmetics.gui.show_unlocked",
+        gui.getGuiElement(10).getItemStack().get(DataComponents.CUSTOM_NAME).getString());
 
     gui.getGuiElement(10).getGuiCallback().click(10, ClickType.MOUSE_LEFT, null, gui);
     assertTrue(filters.getCombinedPredicate().test(null));

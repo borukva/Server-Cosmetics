@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.lucko.fabric.api.permissions.v0.Permissions;
@@ -36,6 +37,10 @@ import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 
 public class Utils {
   public static Component formatDisplayName(String st) {
+    return formatDisplayName(st, Map.of());
+  }
+
+  public static Component formatDisplayName(String st, Map<String, Component> values) {
     StringBuilder sb = new StringBuilder(st.length());
     // fixing unicodes
     for (int i = 0; i < st.length(); i++) {
@@ -50,11 +55,11 @@ public class Utils {
       }
       sb.append(ch);
     }
-    String sf = sb.toString().replace("&", "§");
+    String sf = sb.toString();
 
     return Component.empty()
         .withStyle(style -> style.withItalic(false))
-        .append(TextParser.format(sf));
+        .append(TextParser.format(sf, values));
   }
 
   public static int wearCosmeticById(CommandContext<CommandSourceStack> context) {
@@ -113,11 +118,7 @@ public class Utils {
                 new EquipCosmeticAction().execute(player, entry, coloredStack, entry.type());
                 context
                     .getSource()
-                    .sendSuccess(
-                        () ->
-                            Component.literal(
-                                "Equipped colored cosmetic: " + entry.displayName().getString()),
-                        false);
+                    .sendSuccess(() -> equippedCosmeticMessage(entry.displayName(), true), false);
               })
           .open();
 
@@ -125,11 +126,14 @@ public class Utils {
       new EquipCosmeticAction().execute(player, entry.itemStack(), entry.type());
       context
           .getSource()
-          .sendSuccess(
-              () -> Component.literal("Equipped cosmetic: " + entry.displayName().getString()),
-              false);
+          .sendSuccess(() -> equippedCosmeticMessage(entry.displayName(), false), false);
     }
     return 0;
+  }
+
+  static Component equippedCosmeticMessage(Component name, boolean colored) {
+    return Component.translatable(
+        "servercosmetics.message.equipped" + (colored ? "_colored" : ""), name);
   }
 
   static boolean isColorableBaseItem(String baseItemForModel) {

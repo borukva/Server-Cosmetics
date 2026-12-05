@@ -19,6 +19,7 @@ import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.database.DatabaseManager;
 import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
+import ua.zefir.servercosmetics.util.Utils;
 
 public class PresetSlotHandler {
 
@@ -98,13 +99,13 @@ public class PresetSlotHandler {
     List<String> ids = PresetCodec.decode(presetData);
     for (int i = 0; i < equipmentSlots.size() && i < ids.size(); i++) {
       String cosmeticId = ids.get(i).trim();
-      String slotName = equipmentSlots.get(i).displayName;
+      Component slotName = Utils.formatDisplayName(equipmentSlots.get(i).displayName);
       if (cosmeticId.isEmpty()) {
         lore.add(config.presetSlotNoneMessage(slotName));
       } else {
         CustomItemEntry entry = CustomItemRegistry.getCosmetic(cosmeticId);
         if (entry != null) {
-          lore.add(config.presetSlotCosmeticMessage(slotName, entry.displayName().getString()));
+          lore.add(config.presetSlotCosmeticMessage(slotName, entry.displayName()));
         } else {
           lore.add(config.presetSlotUnknownMessage(slotName));
         }

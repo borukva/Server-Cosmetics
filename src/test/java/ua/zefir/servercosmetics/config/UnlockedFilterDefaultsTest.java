@@ -19,12 +19,13 @@ class UnlockedFilterDefaultsTest {
             AbstractGuiConfig.FilterButtons.class,
             AbstractGuiConfig.FilterButtons::new);
 
-    assertEquals("&bShow: &aUnlocked", filters.showOwnedSkinsEnabled.name);
+    assertEquals("<lang 'servercosmetics.gui.show_unlocked'>", filters.showOwnedSkinsEnabled.name);
     assertEquals("minecraft:ender_chest", filters.showOwnedSkinsEnabled.item);
-    assertEquals("&bShow: &fAll", filters.showOwnedSkinsDisabled.name);
+    assertEquals("<lang 'servercosmetics.gui.show_all'>", filters.showOwnedSkinsDisabled.name);
     assertEquals("minecraft:chest", filters.showOwnedSkinsDisabled.item);
     assertEquals(
-        List.of("&7Click to switch between All and Unlocked"), filters.showOwnedSkinsEnabled.lore);
+        List.of("<lang 'servercosmetics.gui.show_filter_hint'>"),
+        filters.showOwnedSkinsEnabled.lore);
     assertEquals(filters.showOwnedSkinsEnabled.lore, filters.showOwnedSkinsDisabled.lore);
   }
 
@@ -36,8 +37,8 @@ class UnlockedFilterDefaultsTest {
             CosmeticsGuiConfig.Messages.class,
             CosmeticsGuiConfig.Messages::new);
 
-    assertEquals("&bShow: &aUnlocked", messages.availableOnlyEnabled);
-    assertEquals("&bShow: &fAll", messages.availableOnlyDisabled);
+    assertEquals("<lang 'servercosmetics.gui.show_unlocked'>", messages.availableOnlyEnabled);
+    assertEquals("<lang 'servercosmetics.gui.show_all'>", messages.availableOnlyDisabled);
   }
 
   @Test

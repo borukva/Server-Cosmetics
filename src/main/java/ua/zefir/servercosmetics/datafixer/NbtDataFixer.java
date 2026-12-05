@@ -1,43 +1,30 @@
 package ua.zefir.servercosmetics.datafixer;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.CustomModelData;
+import org.jetbrains.annotations.Nullable;
 
 public class NbtDataFixer {
-  private static final String OLD_NBT_KEY_ITEM_SKIN_ID = "itemSkinsID";
+  public static final String OLD_NBT_KEY_ITEM_SKIN_ID = "itemSkinsID";
   public static final String NEW_NBT_KEY_CUSTOM_ITEM_ID = "cosmeticItemId";
+  public static final String ITEM_SKIN_DISABLED_KEY = "cosmeticSkinDisabled";
 
-  public static void fixItemStackNbt(ItemStack stack) {
-    if (stack == null || stack.isEmpty()) {
-      return;
+  public static @Nullable String getCosmeticItemId(CompoundTag tag) {
+    if (tag.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
+      return tag.getStringOr(NEW_NBT_KEY_CUSTOM_ITEM_ID, "unknown");
+    }
+    return tag.getString(OLD_NBT_KEY_ITEM_SKIN_ID).orElse(null);
+  }
+
+  public static boolean migrateLegacyId(CompoundTag tag) {
+    if (!tag.contains(OLD_NBT_KEY_ITEM_SKIN_ID)) {
+      return false;
     }
 
-    CustomData customDataComponent = stack.get(DataComponents.CUSTOM_DATA);
-
-    if (customDataComponent != null) {
-      CompoundTag nbt = customDataComponent.copyTag();
-
-      if (nbt.contains(OLD_NBT_KEY_ITEM_SKIN_ID)) {
-        if (!nbt.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
-          String idValue = nbt.getStringOr(OLD_NBT_KEY_ITEM_SKIN_ID, "unknown");
-          nbt.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, idValue);
-        }
-        nbt.remove(OLD_NBT_KEY_ITEM_SKIN_ID);
-
-        final CompoundTag finalNbt = nbt.copy();
-        stack.update(
-            DataComponents.CUSTOM_DATA, CustomData.EMPTY, existing -> CustomData.of(finalNbt));
-      }
-
-      if (nbt.contains(NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
-        CustomModelData expectedModelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
-        if (expectedModelData != null) {
-          stack.remove(DataComponents.CUSTOM_MODEL_DATA);
-        }
-      }
+    if (!tag.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
+      String legacyId = tag.getStringOr(OLD_NBT_KEY_ITEM_SKIN_ID, "unknown");
+      tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, legacyId);
     }
+    tag.remove(OLD_NBT_KEY_ITEM_SKIN_ID);
+    return true;
   }
 }

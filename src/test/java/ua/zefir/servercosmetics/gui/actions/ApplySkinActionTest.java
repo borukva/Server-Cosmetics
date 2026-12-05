@@ -32,12 +32,14 @@ class ApplySkinActionTest {
   void applyingSkinPreservesOtherItemData() {
     var target = new ItemStack(Items.PAPER);
     var tag = new CompoundTag();
+    tag.putBoolean("cosmeticSkinDisabled", true);
     tag.putString("unrelated", "preserved");
     target.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     var entry = entry(target);
     ApplySkinAction.applySkin(target, entry, null);
     var data = target.get(DataComponents.CUSTOM_DATA).copyTag();
     assertEquals("new_skin", data.getString(NEW_NBT_KEY_CUSTOM_ITEM_ID).orElseThrow());
+    assertFalse(data.contains("cosmeticSkinDisabled"));
     assertEquals("preserved", data.getString("unrelated").orElseThrow());
   }
 

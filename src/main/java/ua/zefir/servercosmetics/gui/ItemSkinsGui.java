@@ -1,7 +1,9 @@
 package ua.zefir.servercosmetics.gui;
 
 import static ua.zefir.servercosmetics.config.ConfigManager.ITEM_SKINS_GUI_CONFIG;
+import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.ITEM_SKIN_DISABLED_KEY;
 import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
+import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.OLD_NBT_KEY_ITEM_SKIN_ID;
 
 import com.mojang.brigadier.context.CommandContext;
 import eu.pb4.sgui.api.ClickType;
@@ -23,6 +25,7 @@ import ua.zefir.servercosmetics.gui.filters.PermissionFilter;
 import ua.zefir.servercosmetics.gui.filters.SelectedItemFilter;
 import ua.zefir.servercosmetics.gui.providers.ItemSkinProvider;
 import ua.zefir.servercosmetics.util.GuiUtils;
+import ua.zefir.servercosmetics.util.Utils;
 
 public class ItemSkinsGui {
   public static int openItemSkinsGui(CommandContext<CommandSourceStack> ctx) {
@@ -136,13 +139,22 @@ public class ItemSkinsGui {
       return;
     }
     var data = targetStack.get(DataComponents.CUSTOM_DATA);
-    if (data == null || !data.copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
+    if (data == null) {
       return;
     }
-    targetStack.update(
-        DataComponents.CUSTOM_DATA,
-        CustomData.EMPTY,
-        comp -> comp.update(nbt -> nbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
-    targetStack.remove(DataComponents.ITEM_MODEL);
+    var tag = data.copyTag();
+    boolean hasCurrentId = tag.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID);
+    if (!hasCurrentId && !tag.contains(OLD_NBT_KEY_ITEM_SKIN_ID)) {
+      return;
+    }
+    if (hasCurrentId) {
+      targetStack.remove(DataComponents.ITEM_MODEL);
+    } else {
+      Utils.resetLegacyItemSkinModel(targetStack, tag.getStringOr(OLD_NBT_KEY_ITEM_SKIN_ID, ""));
+    }
+    tag.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID);
+    tag.remove(OLD_NBT_KEY_ITEM_SKIN_ID);
+    tag.remove(ITEM_SKIN_DISABLED_KEY);
+    targetStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
   }
 }

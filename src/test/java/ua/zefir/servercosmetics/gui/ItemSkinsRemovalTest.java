@@ -38,6 +38,7 @@ class ItemSkinsRemovalTest {
     stack.set(DataComponents.DAMAGE, 17);
     stack.set(DataComponents.DYED_COLOR, new DyedItemColor(0x123456));
     var tag = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    tag.putBoolean("cosmeticSkinDisabled", true);
     tag.putString("unrelated", "preserved");
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
@@ -45,12 +46,32 @@ class ItemSkinsRemovalTest {
 
     assertFalse(
         stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertFalse(stack.get(DataComponents.CUSTOM_DATA).copyTag().contains("cosmeticSkinDisabled"));
     assertEquals(
         "preserved", stack.get(DataComponents.CUSTOM_DATA).copyTag().getStringOr("unrelated", ""));
     assertFalse(stack.has(DataComponents.ITEM_MODEL));
     assertEquals("My axe", stack.get(DataComponents.CUSTOM_NAME).getString());
     assertEquals(17, stack.get(DataComponents.DAMAGE));
     assertEquals(new DyedItemColor(0x123456), stack.get(DataComponents.DYED_COLOR));
+  }
+
+  @Test
+  void removingDisabledLegacySkinClearsItsSelection() {
+    var stack = skinnedAxe();
+    var unrelatedModel = Identifier.parse("othermod:special_axe");
+    stack.set(DataComponents.ITEM_MODEL, unrelatedModel);
+    var tag = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    tag.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID);
+    tag.putString("itemSkinsID", "axe_dark_queen");
+    tag.putBoolean("cosmeticSkinDisabled", true);
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+
+    ItemSkinsGui.removeSkin(stack);
+
+    var data = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    assertFalse(data.contains("itemSkinsID"));
+    assertFalse(data.contains("cosmeticSkinDisabled"));
+    assertEquals(unrelatedModel, stack.get(DataComponents.ITEM_MODEL));
   }
 
   @Test

@@ -1,5 +1,6 @@
 package ua.zefir.servercosmetics.gui.actions;
 
+import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.ITEM_SKIN_DISABLED_KEY;
 import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
 import eu.pb4.sgui.api.gui.SimpleGui;
@@ -43,10 +44,13 @@ public class ApplySkinAction implements ItemAction {
       return;
     }
 
-    target.update(
+    CustomData.update(
         DataComponents.CUSTOM_DATA,
-        CustomData.EMPTY,
-        comp -> comp.update(nbt -> nbt.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, entry.id())));
+        target,
+        nbt -> {
+          nbt.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, entry.id());
+          nbt.remove(ITEM_SKIN_DISABLED_KEY);
+        });
 
     if (coloredStack != null && coloredStack.has(DataComponents.DYED_COLOR)) {
       target.set(DataComponents.DYED_COLOR, coloredStack.get(DataComponents.DYED_COLOR));

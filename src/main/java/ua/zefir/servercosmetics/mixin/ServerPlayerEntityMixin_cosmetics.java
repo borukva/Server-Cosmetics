@@ -44,7 +44,11 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   }
 
   @Inject(method = "doTick", at = @At("TAIL"))
-  private void sendBackpackCosmeticPacket(CallbackInfo ci) {
+  private void tickCosmetics(CallbackInfo ci) {
+    ServerPlayer player = (ServerPlayer) (Object) this;
+    if ((player.level().getGameTime() + player.getId()) % 20 == 0) {
+      Utils.updateInventoryItemSkins(player);
+    }
     tickArmor();
   }
 

@@ -1,0 +1,112 @@
+package ua.zefir.servercosmetics.gui;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.DyedItemColor;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class ItemSkinsRemovalTest {
+  @BeforeAll
+  static void bootstrap() {
+    SharedConstants.tryDetectVersion();
+    Bootstrap.bootStrap();
+    var holder = Items.NETHERITE_AXE.builtInRegistryHolder();
+    if (!holder.areComponentsBound()) {
+      holder.bindComponents(
+          DataComponentMap.builder()
+              .set(DataComponents.ITEM_MODEL, Identifier.parse("minecraft:netherite_axe"))
+              .build());
+    }
+  }
+
+  @Test
+  void removalClearsModelAndPreservesUnrelatedItemData() {
+    var stack = skinnedAxe();
+    stack.set(DataComponents.CUSTOM_NAME, Component.literal("My axe"));
+    stack.set(DataComponents.DAMAGE, 17);
+    stack.set(DataComponents.DYED_COLOR, new DyedItemColor(0x123456));
+    var tag = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    tag.putString("unrelated", "preserved");
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+
+    ItemSkinsGui.removeSkin(stack);
+
+    assertFalse(
+        stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertEquals(
+        "preserved", stack.get(DataComponents.CUSTOM_DATA).copyTag().getStringOr("unrelated", ""));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
+    assertEquals("My axe", stack.get(DataComponents.CUSTOM_NAME).getString());
+    assertEquals(17, stack.get(DataComponents.DAMAGE));
+    assertEquals(new DyedItemColor(0x123456), stack.get(DataComponents.DYED_COLOR));
+  }
+
+  @Test
+  void unskinnedItemWithServerCosmeticsModelIsUntouched() {
+    var stack = new ItemStack(Items.NETHERITE_AXE);
+    stack.set(DataComponents.ITEM_MODEL, Identifier.parse("servercosmetics:axe_dark_queen"));
+    var before = stack.copy();
+
+    ItemSkinsGui.removeSkin(stack);
+
+    assertTrue(ItemStack.matches(before, stack));
+    assertNull(stack.get(DataComponents.CUSTOM_DATA));
+  }
+
+  @Test
+  void removalClearsModelRegardlessOfNamespaceWhenMarkerIsPresent() {
+    var stack = skinnedAxe();
+    stack.set(DataComponents.ITEM_MODEL, Identifier.parse("othermod:special_axe"));
+
+    ItemSkinsGui.removeSkin(stack);
+
+    assertFalse(
+        stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
+  }
+
+  @Test
+  void removalClearsVanillaModelWhenMarkerIsPresent() {
+    var stack = skinnedAxe();
+    stack.set(DataComponents.ITEM_MODEL, Identifier.parse("minecraft:netherite_axe"));
+
+    ItemSkinsGui.removeSkin(stack);
+
+    assertFalse(
+        stack.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertFalse(stack.has(DataComponents.ITEM_MODEL));
+  }
+
+  @Test
+  void removingSkinFromUnskinnedOrEmptyItemDoesNothing() {
+    var stack = new ItemStack(Items.NETHERITE_AXE);
+    var before = stack.copy();
+
+    ItemSkinsGui.removeSkin(stack);
+    ItemSkinsGui.removeSkin(ItemStack.EMPTY);
+
+    assertTrue(ItemStack.matches(before, stack));
+    assertNull(ItemStack.EMPTY.get(DataComponents.CUSTOM_DATA));
+  }
+
+  private static ItemStack skinnedAxe() {
+    var stack = new ItemStack(Items.NETHERITE_AXE);
+    stack.set(DataComponents.ITEM_MODEL, Identifier.parse("servercosmetics:axe_dark_queen"));
+    var tag = new CompoundTag();
+    tag.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, "axe_dark_queen_minecraft:netherite_axe");
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    return stack;
+  }
+}

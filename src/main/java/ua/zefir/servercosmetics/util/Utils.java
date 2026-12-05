@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.lucko.fabric.api.permissions.v0.Permissions;
@@ -21,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -35,6 +37,10 @@ import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 
 public class Utils {
   public static Component formatDisplayName(String st) {
+    return formatDisplayName(st, Map.of());
+  }
+
+  public static Component formatDisplayName(String st, Map<String, Component> values) {
     StringBuilder sb = new StringBuilder(st.length());
     // fixing unicodes
     for (int i = 0; i < st.length(); i++) {
@@ -49,9 +55,11 @@ public class Utils {
       }
       sb.append(ch);
     }
-    String sf = sb.toString().replace("&", "§");
+    String sf = sb.toString();
 
-    return TextParser.format(sf);
+    return Component.empty()
+        .withStyle(style -> style.withItalic(false))
+        .append(TextParser.format(sf, values));
   }
 
   public static int wearCosmeticById(CommandContext<CommandSourceStack> context) {
@@ -78,7 +86,7 @@ public class Utils {
       return 1;
     }
 
-    if (!Permissions.check(player, entry.permission(), 4)) {
+    if (!Permissions.check(player, entry.permission(), PermissionLevel.OWNERS)) {
       context
           .getSource()
           .sendSuccess(
@@ -97,9 +105,7 @@ public class Utils {
       return 1;
     }
 
-    boolean isColorable =
-        Items.LEATHER_HORSE_ARMOR.equals(
-            BuiltInRegistries.ITEM.get(Identifier.tryParse(entry.baseItemForModel())));
+    boolean isColorable = isColorableBaseItem(entry.baseItemForModel());
 
     if (isColorable) {
       ItemStack itemForColorPicker = cosmeticItem.copy();
@@ -112,11 +118,7 @@ public class Utils {
                 new EquipCosmeticAction().execute(player, entry, coloredStack, entry.type());
                 context
                     .getSource()
-                    .sendSuccess(
-                        () ->
-                            Component.literal(
-                                "Equipped colored cosmetic: " + entry.displayName().getString()),
-                        false);
+                    .sendSuccess(() -> equippedCosmeticMessage(entry.displayName(), true), false);
               })
           .open();
 
@@ -124,11 +126,19 @@ public class Utils {
       new EquipCosmeticAction().execute(player, entry.itemStack(), entry.type());
       context
           .getSource()
-          .sendSuccess(
-              () -> Component.literal("Equipped cosmetic: " + entry.displayName().getString()),
-              false);
+          .sendSuccess(() -> equippedCosmeticMessage(entry.displayName(), false), false);
     }
     return 0;
+  }
+
+  static Component equippedCosmeticMessage(Component name, boolean colored) {
+    return Component.translatable(
+        "servercosmetics.message.equipped" + (colored ? "_colored" : ""), name);
+  }
+
+  static boolean isColorableBaseItem(String baseItemForModel) {
+    Identifier itemId = Identifier.tryParse(baseItemForModel);
+    return itemId != null && BuiltInRegistries.ITEM.getValue(itemId) == Items.LEATHER_HORSE_ARMOR;
   }
 
   public static ItemType getRealEquipedItemType(ItemType type) {
@@ -190,7 +200,8 @@ public class Utils {
               comp -> comp.update(currentNbt -> currentNbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
           return stack;
         } else if (skinEntry.type() == ItemType.ITEM_SKIN) {
-          if (player != null && !Permissions.check(player, skinEntry.permission(), 4)) {
+          if (player != null
+              && !Permissions.check(player, skinEntry.permission(), PermissionLevel.OWNERS)) {
             stack.update(
                 DataComponents.CUSTOM_DATA,
                 CustomData.EMPTY,

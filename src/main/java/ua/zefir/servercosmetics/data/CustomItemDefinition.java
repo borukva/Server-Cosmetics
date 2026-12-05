@@ -16,6 +16,7 @@ public class CustomItemDefinition {
   public List<String> lore = new ArrayList<>();
   public String permission;
   public int sortingPriority;
+  public String sortGroup;
   public boolean dyeable;
   public boolean isMirrored;
   public boolean autoAlignment;
@@ -33,15 +34,14 @@ public class CustomItemDefinition {
 
   private static List<String> readMaterials(JsonElement element) {
     if (element instanceof JsonPrimitive primitive) {
-      String value = primitive.asString();
-      return value == null ? List.of() : List.of(value);
+      return List.of(primitive.asString());
     }
     if (!(element instanceof JsonArray array)) {
       return List.of();
     }
     List<String> values = new ArrayList<>();
     for (JsonElement value : array) {
-      if (value instanceof JsonPrimitive primitive && primitive.asString() != null) {
+      if (value instanceof JsonPrimitive primitive) {
         values.add(primitive.asString());
       }
     }

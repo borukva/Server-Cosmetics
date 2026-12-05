@@ -24,6 +24,7 @@ public class ItemSkinsGuiConfig extends AbstractGuiConfig {
 
   public ItemSkinsGuiConfig() {
     super("ItemSkinsGUI.json5");
+    guiName = "<lang 'servercosmetics.gui.item_skins_title'>";
   }
 
   @Override
@@ -66,11 +67,11 @@ public class ItemSkinsGuiConfig extends AbstractGuiConfig {
   public static class Buttons extends CommonButtons {
     public ButtonConfig selectItem =
         new ButtonConfig(
-            "<red>Select item",
+            "<lang 'servercosmetics.gui.select_item'>",
             "minecraft:barrier",
             null,
             4,
-            List.of("<dark_red>Click on the item in your inventory below.", "", "", ""));
+            List.of("<lang 'servercosmetics.gui.select_item_hint'>", "", "", ""));
 
     @Override
     public void initialize(String fileName) {

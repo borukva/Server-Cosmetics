@@ -1,5 +1,5 @@
 {
   material: "netherite_axe",
-  "displayName": "&dRuby Axe",
+  "displayName": "<lang 'servercosmetics.item_skin.axe_ruby.name'>",
   permission: "itemskins.axe.axe_ruby",
 }

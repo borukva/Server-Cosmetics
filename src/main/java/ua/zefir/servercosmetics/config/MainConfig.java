@@ -47,7 +47,7 @@ public class MainConfig {
   }
 
   public static class Messages {
-    public String success = "&aConfig successfully reload!";
-    public String error = "&cAn error occurred during configs reload!";
+    public String success = "<lang 'servercosmetics.message.reload_success'>";
+    public String error = "<lang 'servercosmetics.message.reload_error'>";
   }
 }

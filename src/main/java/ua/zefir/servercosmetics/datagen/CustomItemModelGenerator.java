@@ -14,7 +14,7 @@ public class CustomItemModelGenerator {
     Map<String, byte[]> models = new HashMap<>();
     String texturePath = ModInit.MOD_ID + ":item/" + itemId;
 
-    JsonObject textureModel = createBaseModelJson("minecraft:item/generated", texturePath);
+    JsonObject textureModel = createBaseModelJson(texturePath);
     models.put(
         "assets/servercosmetics/models/item/" + itemId + ".json",
         textureModel.toString().getBytes(StandardCharsets.UTF_8));
@@ -32,7 +32,7 @@ public class CustomItemModelGenerator {
     String texturePath = ModInit.MOD_ID + ":item/" + itemId;
     String modelLocation = ModInit.MOD_ID + ":item/" + itemId;
 
-    JsonObject textureModel = createBaseModelJson("minecraft:item/generated", texturePath);
+    JsonObject textureModel = createBaseModelJson(texturePath);
     models.put(
         "assets/servercosmetics/models/item/" + itemId + ".json",
         textureModel.toString().getBytes(StandardCharsets.UTF_8));
@@ -45,27 +45,29 @@ public class CustomItemModelGenerator {
     return models;
   }
 
-  public static Map<String, byte[]> generateArmorModels(String cosmeticId, EquipmentSlot slot) {
+  public static Map<String, byte[]> generateArmorModels(
+      String cosmeticId, EquipmentSlot slot, boolean dyeable, int defaultColor) {
     Map<String, byte[]> generatedModels = new HashMap<>();
 
     String slotName = slot.getName().toLowerCase();
     String modelName = cosmeticId + "_" + slotName;
 
-    if (slot == EquipmentSlot.CHEST) {
-      JsonObject equipmentJson = generateEquipmentDefinition(cosmeticId);
-      generatedModels.put(
-          "assets/servercosmetics/equipment/" + cosmeticId + ".json",
-          equipmentJson.toString().getBytes(StandardCharsets.UTF_8));
-    }
+    JsonObject equipmentJson = generateEquipmentDefinition(cosmeticId, dyeable, defaultColor);
+    generatedModels.put(
+        "assets/servercosmetics/equipment/" + modelName + ".json",
+        equipmentJson.toString().getBytes(StandardCharsets.UTF_8));
 
     String baseTexturePath = ModInit.MOD_ID + ":item/" + modelName;
 
-    JsonObject baseModelJson = createBaseModelJson("minecraft:item/generated", baseTexturePath);
+    JsonObject baseModelJson = createBaseModelJson(baseTexturePath);
     generatedModels.put(
         "assets/servercosmetics/models/item/" + modelName + ".json",
         baseModelJson.toString().getBytes(StandardCharsets.UTF_8));
 
-    JsonObject itemDefinition = createSimpleModelDefinition(modelName);
+    JsonObject itemDefinition =
+        dyeable
+            ? createDyeableModelDefinition(ModInit.MOD_ID + ":item/" + modelName, defaultColor)
+            : createSimpleModelDefinition(modelName);
     generatedModels.put(
         "assets/servercosmetics/items/" + modelName + ".json",
         itemDefinition.toString().getBytes(StandardCharsets.UTF_8));
@@ -75,25 +77,31 @@ public class CustomItemModelGenerator {
 
   // --- JSON Construction Helpers ---
 
-  private static JsonObject generateEquipmentDefinition(String cosmeticId) {
+  private static JsonObject generateEquipmentDefinition(
+      String cosmeticId, boolean dyeable, int defaultColor) {
     JsonObject root = new JsonObject();
     JsonObject layers = new JsonObject();
 
     String textureId = ModInit.MOD_ID + ":" + cosmeticId;
 
-    layers.add("humanoid", createLayerList(textureId));
+    layers.add("humanoid", createLayerList(textureId, dyeable, defaultColor));
 
-    layers.add("humanoid_leggings", createLayerList(textureId));
+    layers.add("humanoid_leggings", createLayerList(textureId, dyeable, defaultColor));
 
     root.add("layers", layers);
     return root;
   }
 
-  private static JsonArray createLayerList(String textureId) {
+  private static JsonArray createLayerList(String textureId, boolean dyeable, int defaultColor) {
     JsonArray list = new JsonArray();
     JsonObject layerEntry = new JsonObject();
 
     layerEntry.addProperty("texture", textureId);
+    if (dyeable) {
+      JsonObject dye = new JsonObject();
+      dye.addProperty("color_when_undyed", defaultColor);
+      layerEntry.add("dyeable", dye);
+    }
 
     list.add(layerEntry);
     return list;
@@ -126,9 +134,9 @@ public class CustomItemModelGenerator {
     return root;
   }
 
-  private static JsonObject createBaseModelJson(String parent, String layer0) {
+  private static JsonObject createBaseModelJson(String layer0) {
     JsonObject root = new JsonObject();
-    root.addProperty("parent", parent);
+    root.addProperty("parent", "minecraft:item/generated");
     JsonObject textures = new JsonObject();
     textures.addProperty("layer0", layer0);
     root.add("textures", textures);

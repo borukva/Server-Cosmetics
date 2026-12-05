@@ -1,6 +1,7 @@
 package ua.zefir.servercosmetics.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import blue.endless.jankson.Jankson;
@@ -11,6 +12,29 @@ import ua.zefir.servercosmetics.config.Json5ConfigStore;
 class CustomItemDefinitionTest {
 
   private static final Jankson JANKSON = Jankson.builder().build();
+
+  @Test
+  void sortGroupIsOptional() throws Exception {
+    assertEquals(
+        "elf",
+        Json5ConfigStore.fromObject(JANKSON.load("{sortGroup: 'elf'}"), CustomItemDefinition.class)
+            .sortGroup);
+    assertNull(
+        Json5ConfigStore.fromObject(JANKSON.load("{}"), CustomItemDefinition.class).sortGroup);
+  }
+
+  @Test
+  void entryNormalizesSortGroupOnce() {
+    for (String group : new String[] {null, "", "  "}) {
+      assertNull(entry(group).sortGroup());
+    }
+    assertEquals("elf", entry(" elf ").sortGroup());
+  }
+
+  private static CustomItemEntry entry(String group) {
+    return new CustomItemEntry(
+        "hat", "", null, () -> null, ItemType.HAT, "", 0, group, false, null);
+  }
 
   @Test
   void readsScalarMaterialAndModernFields() throws Exception {

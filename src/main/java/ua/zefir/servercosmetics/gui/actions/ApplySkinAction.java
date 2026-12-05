@@ -8,6 +8,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.gui.ColorPickerComponent;
+import ua.zefir.servercosmetics.gui.ItemSkinsGui;
+import ua.zefir.servercosmetics.gui.PagedItemDisplayGui;
 import ua.zefir.servercosmetics.gui.core.ItemAction;
 
 public class ApplySkinAction implements ItemAction {
@@ -21,12 +24,32 @@ public class ApplySkinAction implements ItemAction {
 
   @Override
   public void execute(ServerPlayer player, CustomItemEntry entry, SimpleGui gui) {
+    if (targetItemStack.isEmpty()) return;
+    if (entry.dyeable()) {
+      ColorPickerComponent.openForItemSkin(
+          player, entry, targetItemStack, (PagedItemDisplayGui) gui);
+      return;
+    }
+    applySkin(targetItemStack, entry, null);
+    if (gui instanceof PagedItemDisplayGui itemGui) {
+      ItemSkinsGui.refreshSelectedItem(itemGui, targetItemStack);
+    } else {
+      gui.setSlot(itemDisplaySlot, targetItemStack.copy());
+    }
+  }
 
-    targetItemStack.update(
+  public static void applySkin(ItemStack target, CustomItemEntry entry, ItemStack coloredStack) {
+    if (target.isEmpty()) {
+      return;
+    }
+
+    target.update(
         DataComponents.CUSTOM_DATA,
         CustomData.EMPTY,
         comp -> comp.update(nbt -> nbt.putString(NEW_NBT_KEY_CUSTOM_ITEM_ID, entry.id())));
 
-    gui.setSlot(itemDisplaySlot, targetItemStack.copy());
+    if (coloredStack != null && coloredStack.has(DataComponents.DYED_COLOR)) {
+      target.set(DataComponents.DYED_COLOR, coloredStack.get(DataComponents.DYED_COLOR));
+    }
   }
 }

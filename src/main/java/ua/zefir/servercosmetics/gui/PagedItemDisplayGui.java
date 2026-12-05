@@ -3,13 +3,17 @@ package ua.zefir.servercosmetics.gui;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.config.AbstractGuiConfig;
+import ua.zefir.servercosmetics.config.ButtonConfig;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.core.CosmeticProvider;
 import ua.zefir.servercosmetics.gui.core.ItemAction;
@@ -65,6 +69,8 @@ public class PagedItemDisplayGui extends SimpleGui {
             .sorted(Comparator.comparing(CustomItemEntry::id))
             .collect(Collectors.toList());
 
+    currentPage =
+        GuiUtils.clampPage(currentPage, filteredItems.size(), guiConfig.displaySlots.size());
     drawItems(filteredItems);
     setupNavigation(filteredItems.size());
     filterManager.drawFilterButtons();
@@ -90,7 +96,8 @@ public class PagedItemDisplayGui extends SimpleGui {
 
         if (Permissions.check(player, entry.permission(), 4)) {
           element.addLoreLine(guiConfig.commonMessages.unlockedComponent);
-          element.setCallback(() -> determineAction(entry).execute(player, entry, this));
+          element.setCallback(
+              () -> determineAction(entry, defaultClickAction).execute(player, entry, this));
         } else {
           element.addLoreLine(guiConfig.commonMessages.lockedComponent);
         }
@@ -106,41 +113,47 @@ public class PagedItemDisplayGui extends SimpleGui {
     }
   }
 
-  private ItemAction determineAction(CustomItemEntry entry) {
-    if (entry.dyeable()) {
+  static ItemAction determineAction(CustomItemEntry entry, ItemAction defaultClickAction) {
+    if (entry.dyeable() && entry.type() != ItemType.ITEM_SKIN) {
       return new OpenColorPickerAction(entry.type());
     }
     return defaultClickAction;
   }
 
   private void setupNavigation(int totalFilteredItems) {
-    int itemsPerPage = guiConfig.displaySlots.size();
+    drawNavigation(
+        guiConfig,
+        currentPage,
+        totalFilteredItems,
+        (slot, button) ->
+            GuiUtils.setUpButton(
+                this,
+                button,
+                () -> {
+                  currentPage += slot == guiConfig.commonButtons.previous.slotIndex ? -1 : 1;
+                  populateGui();
+                },
+                slot),
+        this::clearSlot);
+  }
 
-    // Next Button
-    if ((currentPage + 1) * itemsPerPage < totalFilteredItems) {
-      GuiUtils.setUpButton(
-          this,
-          guiConfig.commonButtons.next,
-          () -> {
-            currentPage++;
-            populateGui();
-          });
+  static void drawNavigation(
+      AbstractGuiConfig config,
+      int currentPage,
+      int totalItems,
+      BiConsumer<Integer, ButtonConfig> active,
+      IntConsumer clear) {
+    int size = config.displaySlots.size();
+    int pages = size > 0 ? (totalItems + size - 1) / size : 0;
+    if (pages > 1 && currentPage > 0) {
+      active.accept(config.commonButtons.previous.slotIndex, config.commonButtons.previous);
     } else {
-      this.setSlot(guiConfig.commonButtons.next.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
+      clear.accept(config.commonButtons.previous.slotIndex);
     }
-
-    // Previous Button
-    if (currentPage - 1 >= 0) {
-      GuiUtils.setUpButton(
-          this,
-          guiConfig.commonButtons.previous,
-          () -> {
-            currentPage--;
-            populateGui();
-          });
+    if (currentPage < pages - 1) {
+      active.accept(config.commonButtons.next.slotIndex, config.commonButtons.next);
     } else {
-      this.setSlot(
-          guiConfig.commonButtons.previous.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
+      clear.accept(config.commonButtons.next.slotIndex);
     }
   }
 

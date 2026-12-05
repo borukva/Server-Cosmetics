@@ -59,16 +59,15 @@ public class FilterManager {
       FilterRegistration reg = entry.getValue();
       boolean isActive = activeStates.getOrDefault(key, false);
 
-      if (!reg.isHidden && reg.buttons() != null) {
-        ButtonConfig button = isActive ? reg.buttons().inactive() : reg.buttons().active();
-        GuiUtils.setUpButton(
-            gui,
-            button,
-            () -> {
-              activeStates.put(key, !isActive);
-              gui.onFilterStateChanged();
-            });
-      }
+      if (reg.isHidden || reg.buttons() == null) continue;
+      ButtonConfig button = isActive ? reg.buttons().active() : reg.buttons().inactive();
+      GuiUtils.setUpButton(
+          gui,
+          button,
+          () -> {
+            activeStates.put(key, !isActive);
+            gui.onFilterStateChanged();
+          });
     }
   }
 }

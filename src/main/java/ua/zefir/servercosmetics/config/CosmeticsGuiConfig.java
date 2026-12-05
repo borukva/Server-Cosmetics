@@ -23,6 +23,7 @@ import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
+import ua.zefir.servercosmetics.gui.paperdoll.PresetIconRenderer;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class CosmeticsGuiConfig extends AbstractGuiConfig {
@@ -117,6 +118,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     messages.initialize();
     buttons.initialize(configFilePath.getFileName().toString());
     equipmentSlotList = equipmentSlots.initialize();
+    PresetIconRenderer.registerModels();
     initializeColorPicker();
   }
 
@@ -147,7 +149,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public Component selectedSlotMessage(String name) {
-    return formatted(messages.selectedSlot, name);
+    return formatted(messages.selectedSlot, name == null ? messages.selectedSlotNone : name);
   }
 
   public Component presetSlotNoneMessage(String name) {
@@ -185,8 +187,14 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetReset = "&7Shift+Left-click to reset";
     public String presetOverwrite = "&7Right-click to overwrite";
     public String presetSave = "&7Right-click to save";
+
+    @Comment("Line between the preset cosmetics and actions; empty for a blank line.")
+    public String presetLoreSeparator = "";
+
     public String selectedSlot = "&eSelected: %s";
+    public String selectedSlotNone = "None";
     public String unequipCosmeticLore = "&7Right-click to unequip";
+    public String recolorCosmeticLore = "&7Shift + Right-click to recolor";
     public String unequipAll = "&cUnequip All";
     public String unequipAllLore = "&7Click to remove all cosmetics";
     public String selectSlotPrompt = "&eSelect a slot";
@@ -196,10 +204,11 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetSlotCosmetic = "&7%s: &f%s";
     public String presetSlotUnknown = "&8%s: Unknown";
     public String typeFilterAll = "&bType: &fAll";
+    public String typeFilterDyeable = "&bType: &fDyeable";
     public String typeFilterSpecific = "&bType: &f%s";
     public String typeFilterLore = "&7Click to cycle type filter";
-    public String availableOnlyEnabled = "&bAvailable Only: &aYes";
-    public String availableOnlyDisabled = "&bAvailable Only: &7No";
+    public String availableOnlyEnabled = "&bShow: &aUnlocked";
+    public String availableOnlyDisabled = "&bShow: &fAll";
     public String sortByDefault = "&bSort By: &fDefault";
     public String sortByName = "&bSort By: &fName";
     public String sortByRecent = "&bSort By: &fRecently Weared";
@@ -223,13 +232,16 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public transient Component presetResetComponent;
     public transient Component presetOverwriteComponent;
     public transient Component presetSaveComponent;
+    public transient Component presetLoreSeparatorComponent;
     public transient Component unequipCosmeticLoreComponent;
+    public transient Component recolorCosmeticLoreComponent;
     public transient Component unequipAllComponent;
     public transient Component unequipAllLoreComponent;
     public transient Component selectSlotPromptComponent;
     public transient Component previousPageComponent;
     public transient Component nextPageComponent;
     public transient Component typeFilterAllComponent;
+    public transient Component typeFilterDyeableComponent;
     public transient Component typeFilterLoreComponent;
     public transient Component availableOnlyEnabledComponent;
     public transient Component availableOnlyDisabledComponent;
@@ -246,13 +258,16 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetResetComponent = Utils.formatDisplayName(presetReset);
       presetOverwriteComponent = Utils.formatDisplayName(presetOverwrite);
       presetSaveComponent = Utils.formatDisplayName(presetSave);
+      presetLoreSeparatorComponent = Utils.formatDisplayName(presetLoreSeparator);
       unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
+      recolorCosmeticLoreComponent = Utils.formatDisplayName(recolorCosmeticLore);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);
       previousPageComponent = Utils.formatDisplayName(previousPage);
       nextPageComponent = Utils.formatDisplayName(nextPage);
       typeFilterAllComponent = Utils.formatDisplayName(typeFilterAll);
+      typeFilterDyeableComponent = Utils.formatDisplayName(typeFilterDyeable);
       typeFilterLoreComponent = Utils.formatDisplayName(typeFilterLore);
       availableOnlyEnabledComponent = Utils.formatDisplayName(availableOnlyEnabled);
       availableOnlyDisabledComponent = Utils.formatDisplayName(availableOnlyDisabled);

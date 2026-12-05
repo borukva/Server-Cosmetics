@@ -8,12 +8,14 @@ import eu.pb4.sgui.api.gui.SimpleGui;
 import java.awt.Color;
 import java.util.List;
 import java.util.function.Consumer;
+import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -22,7 +24,12 @@ import org.apache.commons.lang3.mutable.MutableFloat;
 import org.apache.commons.lang3.mutable.MutableInt;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
+import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
+import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
+import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
+import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 import ua.zefir.servercosmetics.util.GuiUtils;
 
 // TODO: remove mutable variables, refactor
@@ -47,6 +54,84 @@ public class ColorPickerComponent {
       player.sendSystemMessage(Component.literal("Error opening color picker."));
       ModInit.LOGGER.error("Failed to open ColorPickerComponent", e);
     }
+  }
+
+  public static void openForEquipped(
+      ServerPlayer player,
+      CustomItemEntry entry,
+      ItemStack equippedStack,
+      ItemType type,
+      CosmeticsGui parentGui) {
+    if (entry == null
+        || !entry.dyeable()
+        || equippedStack == null
+        || equippedStack.isEmpty()
+        || !Permissions.check(player, entry.permission(), PermissionLevel.OWNERS)) {
+      return;
+    }
+    ItemStack original = equippedStack.copy();
+    var cosmetic = ((CosmeticHolder) player).getCosmeticFor(type);
+    new ColorPickerComponent(
+            player,
+            original,
+            colored -> {
+              ItemStack confirmed =
+                  prepareEquippedColor(original, cosmetic.getCosmeticItemStack(), colored);
+              if (!confirmed.isEmpty()) {
+                new EquipCosmeticAction().execute(player, entry, confirmed, type);
+              }
+              parentGui.reopenAfterColorSelection();
+            })
+        .open();
+  }
+
+  static ItemStack prepareEquippedColor(ItemStack original, ItemStack current, ItemStack colored) {
+    if (current == null
+        || current.isEmpty()
+        || !ItemStack.isSameItemSameComponents(original, current)) {
+      return ItemStack.EMPTY;
+    }
+    return colored.copy();
+  }
+
+  public static void openForItemSkin(
+      ServerPlayer player, CustomItemEntry entry, ItemStack target, PagedItemDisplayGui parentGui) {
+    if (target.isEmpty()
+        || !Permissions.check(player, entry.permission(), PermissionLevel.OWNERS)) {
+      return;
+    }
+    ItemStack original = target.copy();
+    new ColorPickerComponent(
+            player,
+            entry.itemStack(),
+            colored -> {
+              boolean applied =
+                  applyItemSkinColor(
+                      target, original, findLiveTarget(player, target), entry, colored);
+              if (applied) ItemSkinsGui.refreshSelectedItem(parentGui, target);
+            })
+        .open();
+  }
+
+  private static ItemStack findLiveTarget(ServerPlayer player, ItemStack target) {
+    var inventory = player.getInventory();
+    for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+      if (inventory.getItem(slot) == target) return target;
+    }
+    return ItemStack.EMPTY;
+  }
+
+  static boolean applyItemSkinColor(
+      ItemStack target,
+      ItemStack original,
+      ItemStack current,
+      CustomItemEntry entry,
+      ItemStack colored) {
+    if (target.isEmpty() || current != target || !ItemStack.matches(original, target)) {
+      return false;
+    }
+    ApplySkinAction.applySkin(target, entry, colored);
+    return true;
   }
 
   private static class ColorPickerScreen extends SimpleGui {

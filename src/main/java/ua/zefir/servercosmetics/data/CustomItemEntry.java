@@ -12,6 +12,7 @@ public final class CustomItemEntry {
   private final ItemType type;
   private final String baseItemForModel;
   private final int sortingPriority;
+  private final String sortGroup;
   private final boolean dyeable;
   private final CosmeticData cosmeticData;
   private ItemStack itemStack;
@@ -24,6 +25,7 @@ public final class CustomItemEntry {
       ItemType type,
       String baseItemForModel,
       int sortingPriority,
+      String sortGroup,
       boolean dyeable,
       CosmeticData cosmeticData) {
     this.id = id;
@@ -33,6 +35,7 @@ public final class CustomItemEntry {
     this.type = type;
     this.baseItemForModel = baseItemForModel;
     this.sortingPriority = sortingPriority;
+    this.sortGroup = sortGroup == null || sortGroup.isBlank() ? null : sortGroup.trim();
     this.dyeable = dyeable;
     this.cosmeticData = cosmeticData;
   }
@@ -66,6 +69,10 @@ public final class CustomItemEntry {
 
   public int sortingPriority() {
     return sortingPriority;
+  }
+
+  public String sortGroup() {
+    return sortGroup;
   }
 
   public boolean dyeable() {

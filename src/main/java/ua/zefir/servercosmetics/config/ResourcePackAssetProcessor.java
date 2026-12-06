@@ -6,11 +6,15 @@ import com.google.gson.JsonParser;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.resourcepack.api.ResourcePackBuilder;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.BodyCosmeticsData;
@@ -33,24 +37,95 @@ public class ResourcePackAssetProcessor {
         builder -> {
           CustomItemRegistry.materializeAll();
           RuntimeModelManager.generateAndProvideModels(builder::addData);
-          processResourcePackAssets(builder);
         });
+    // Apply local assets after Polymer copies bundled mod assets.
+    PolymerResourcePackUtils.RESOURCE_PACK_AFTER_INITIAL_CREATION_EVENT.register(
+        ResourcePackAssetProcessor::processResourcePackAssets);
   }
 
   private static void processResourcePackAssets(ResourcePackBuilder builder) {
     Path resourcePackSourceDir = MainConfig.SERVER_COSMETICS_DIR.resolve("Assets");
+    processResourcePackAssets(resourcePackSourceDir, builder);
+  }
+
+  static void processResourcePackAssets(Path resourcePackSourceDir, ResourcePackBuilder writer) {
+    processLanguageAssets(resourcePackSourceDir.resolve("lang"), writer);
     if (!ensureDirectoryExists(resourcePackSourceDir)) {
       return;
     }
 
     ModInit.LOGGER.info("Scanning for resources in: {}", resourcePackSourceDir.toAbsolutePath());
     try (Stream<Path> pathStream = Files.walk(resourcePackSourceDir)) {
-      pathStream.filter(Files::isRegularFile).forEach(path -> processAssetFile(path, builder));
+      pathStream
+          .filter(Files::isRegularFile)
+          .filter(path -> !path.startsWith(resourcePackSourceDir.resolve("lang")))
+          .forEach(path -> processAssetFile(path, writer));
     } catch (IOException e) {
       ModInit.LOGGER.error(
           "Error walking directory {} for resource pack generation",
           resourcePackSourceDir.toAbsolutePath(),
           e);
+    }
+  }
+
+  private static void processLanguageAssets(Path directory, ResourcePackBuilder writer) {
+    String target = "assets/servercosmetics/lang/";
+    Map<String, JsonObject> languages = new TreeMap<>();
+    for (String locale : List.of("en_us", "uk_ua")) {
+      try (var stream =
+          ResourcePackAssetProcessor.class.getResourceAsStream("/" + target + locale + ".json")) {
+        if (stream == null) throw new IOException("Missing bundled language " + locale);
+        try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+          languages.put(locale, JsonParser.parseReader(reader).getAsJsonObject());
+        }
+      } catch (IOException | RuntimeException exception) {
+        ModInit.LOGGER.error("Could not read bundled language {}", locale, exception);
+      }
+    }
+    mergeLocalLanguageAssets(directory, languages);
+    JsonObject russian = new JsonObject();
+    for (JsonObject entries : languages.values()) {
+      for (String key : entries.keySet()) russian.addProperty(key, "СЛАВА УКРАЇНІ");
+    }
+    languages.put("ru_ru", russian);
+    for (var language : languages.entrySet()) {
+      String name = language.getKey() + ".json";
+      addData(
+          writer,
+          target + name,
+          name,
+          language.getValue().toString().getBytes(StandardCharsets.UTF_8));
+    }
+  }
+
+  private static void mergeLocalLanguageAssets(Path directory, Map<String, JsonObject> languages) {
+    if (!Files.isDirectory(directory)) return;
+    try (var files = Files.list(directory)) {
+      for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+        String name = file.getFileName().toString();
+        if (!name.matches("[a-z0-9_]+\\.json") || name.equals("ru_ru.json")) continue;
+        mergeLanguageAsset(file, languages);
+      }
+    } catch (IOException exception) {
+      ModInit.LOGGER.warn("Could not scan language assets in {}", directory, exception);
+    }
+  }
+
+  private static void mergeLanguageAsset(Path file, Map<String, JsonObject> languages) {
+    try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+      JsonObject entries = JsonParser.parseReader(reader).getAsJsonObject();
+      for (var entry : entries.entrySet()) {
+        if (!entry.getValue().isJsonPrimitive()
+            || !entry.getValue().getAsJsonPrimitive().isString()) {
+          throw new IllegalArgumentException("Expected string translation for " + entry.getKey());
+        }
+      }
+      String name = file.getFileName().toString();
+      String locale = name.substring(0, name.length() - 5);
+      JsonObject merged = languages.computeIfAbsent(locale, ignored -> new JsonObject());
+      for (var entry : entries.entrySet()) merged.add(entry.getKey(), entry.getValue());
+    } catch (IOException | RuntimeException exception) {
+      ModInit.LOGGER.warn("Ignoring invalid language asset {}", file, exception);
     }
   }
 

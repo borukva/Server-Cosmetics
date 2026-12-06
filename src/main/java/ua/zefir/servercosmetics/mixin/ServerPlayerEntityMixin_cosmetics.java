@@ -16,6 +16,7 @@ import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
 import ua.zefir.servercosmetics.cosmetic.GuiStateHolder;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.data.SortMode;
+import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.util.Utils;
 
 @SuppressWarnings("AddedMixinMembersNamePattern")
@@ -26,8 +27,8 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   @Unique private String guiSelectedSlotKey = null;
   @Unique private int guiCurrentPage = 0;
   @Unique private SortMode guiSortMode = SortMode.DEFAULT;
-  @Unique private ItemType guiTypeFilter = null;
-  @Unique private boolean guiAvailableOnly = true;
+  @Unique private CosmeticTypeFilter guiTypeFilter = CosmeticTypeFilter.ALL;
+  @Unique private boolean guiAvailableOnly;
 
   @Inject(method = "<init>", at = @At("TAIL"))
   private void init(CallbackInfo ci) {
@@ -43,7 +44,11 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   }
 
   @Inject(method = "doTick", at = @At("TAIL"))
-  private void sendBackpackCosmeticPacket(CallbackInfo ci) {
+  private void tickCosmetics(CallbackInfo ci) {
+    ServerPlayer player = (ServerPlayer) (Object) this;
+    if ((player.level().getGameTime() + player.getId()) % 20 == 0) {
+      Utils.updateInventoryItemSkins(player);
+    }
     tickArmor();
   }
 
@@ -126,13 +131,13 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   }
 
   @Override
-  public ItemType getGuiTypeFilter() {
+  public CosmeticTypeFilter getGuiTypeFilter() {
     return guiTypeFilter;
   }
 
   @Override
-  public void setGuiTypeFilter(ItemType type) {
-    this.guiTypeFilter = type;
+  public void setGuiTypeFilter(CosmeticTypeFilter filter) {
+    this.guiTypeFilter = filter;
   }
 
   @Override

@@ -1,7 +1,7 @@
 package ua.zefir.servercosmetics.cosmetic;
 
-import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.data.SortMode;
+import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 
 public interface GuiStateHolder {
   String getGuiSelectedSlotKey();
@@ -16,9 +16,9 @@ public interface GuiStateHolder {
 
   void setGuiSortMode(SortMode mode);
 
-  ItemType getGuiTypeFilter();
+  CosmeticTypeFilter getGuiTypeFilter();
 
-  void setGuiTypeFilter(ItemType type);
+  void setGuiTypeFilter(CosmeticTypeFilter filter);
 
   boolean isGuiAvailableOnly();
 

@@ -3,11 +3,15 @@ package ua.zefir.servercosmetics.config;
 import static ua.zefir.servercosmetics.ModInit.id;
 
 import blue.endless.jankson.Comment;
+import blue.endless.jankson.JsonObject;
+import blue.endless.jankson.JsonPrimitive;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,6 +27,7 @@ import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
+import ua.zefir.servercosmetics.gui.paperdoll.PresetIconRenderer;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class CosmeticsGuiConfig extends AbstractGuiConfig {
@@ -78,11 +83,47 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
 
   public CosmeticsGuiConfig() {
     super("CosmeticsGUI.json5");
+    guiName = "<lang 'servercosmetics.gui.cosmetics_title'>";
   }
 
   @Override
   protected AbstractGuiConfig loadConfig() {
     return Json5ConfigStore.load(configFilePath, CosmeticsGuiConfig.class, CosmeticsGuiConfig::new);
+  }
+
+  static boolean migrateLegacyMessages(JsonObject config) {
+    if (!(config.get("messages") instanceof JsonObject messages)) return false;
+    var arguments =
+        Map.of(
+            "selectedSlot", List.of("slot"),
+            "presetSlotNone", List.of("slot"),
+            "presetSlotCosmetic", List.of("slot", "cosmetic"),
+            "presetSlotUnknown", List.of("slot"),
+            "typeFilterSpecific", List.of("type"));
+    var pattern = Pattern.compile("%%|%s");
+    boolean changed = false;
+    for (var entry : arguments.entrySet()) {
+      String template = messages.get(String.class, entry.getKey());
+      if (template == null || template.contains("${") || template.contains("<lang")) continue;
+      var matcher = pattern.matcher(template);
+      var migrated = new StringBuilder();
+      int argument = 0;
+      while (matcher.find()) {
+        String replacement = matcher.group();
+        if (replacement.equals("%s")) {
+          if (argument < entry.getValue().size()) {
+            replacement = "${" + entry.getValue().get(argument) + "}";
+          }
+          argument++;
+        }
+        matcher.appendReplacement(migrated, Matcher.quoteReplacement(replacement));
+      }
+      if (argument == 0 || argument > entry.getValue().size()) continue;
+      matcher.appendTail(migrated);
+      messages.put(entry.getKey(), new JsonPrimitive(migrated.toString()));
+      changed = true;
+    }
+    return changed;
   }
 
   @Override
@@ -117,6 +158,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     messages.initialize();
     buttons.initialize(configFilePath.getFileName().toString());
     equipmentSlotList = equipmentSlots.initialize();
+    PresetIconRenderer.registerModels();
     initializeColorPicker();
   }
 
@@ -146,32 +188,31 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     return paintItemStack;
   }
 
-  public Component selectedSlotMessage(String name) {
-    return formatted(messages.selectedSlot, name);
+  public Component selectedSlotMessage(Component name) {
+    return Utils.formatDisplayName(
+        messages.selectedSlot,
+        Map.of("slot", name == null ? Utils.formatDisplayName(messages.selectedSlotNone) : name));
   }
 
-  public Component presetSlotNoneMessage(String name) {
-    return formatted(messages.presetSlotNone, name);
+  public Component presetSlotNoneMessage(Component name) {
+    return Utils.formatDisplayName(messages.presetSlotNone, Map.of("slot", name));
   }
 
-  public Component presetSlotCosmeticMessage(String slotName, String cosmeticName) {
-    return formatted(messages.presetSlotCosmetic, slotName, cosmeticName);
+  public Component presetSlotCosmeticMessage(Component slotName, Component cosmeticName) {
+    return Utils.formatDisplayName(
+        messages.presetSlotCosmetic, Map.of("slot", slotName, "cosmetic", cosmeticName));
   }
 
-  public Component presetSlotUnknownMessage(String name) {
-    return formatted(messages.presetSlotUnknown, name);
+  public Component presetSlotUnknownMessage(Component name) {
+    return Utils.formatDisplayName(messages.presetSlotUnknown, Map.of("slot", name));
   }
 
-  public Component typeFilterSpecificMessage(String typeName) {
-    return formatted(messages.typeFilterSpecific, typeName);
+  public Component typeFilterSpecificMessage(Component typeName) {
+    return Utils.formatDisplayName(messages.typeFilterSpecific, Map.of("type", typeName));
   }
 
-  public String typeDisplayName(ItemType type) {
-    return messages.type.getOrDefault(type.name(), type.name());
-  }
-
-  private static Component formatted(String pattern, Object... values) {
-    return Utils.formatDisplayName(String.format(pattern, values));
+  public Component typeDisplayComponent(ItemType type) {
+    return Utils.formatDisplayName(messages.type.getOrDefault(type.name(), type.name()));
   }
 
   public static class Permissions {
@@ -180,56 +221,67 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public static class Messages extends CommonMessages {
-    public String selected = "&a&lSelected";
-    public String presetLoad = "&7Left-click to load";
-    public String presetReset = "&7Shift+Left-click to reset";
-    public String presetOverwrite = "&7Right-click to overwrite";
-    public String presetSave = "&7Right-click to save";
-    public String selectedSlot = "&eSelected: %s";
-    public String unequipCosmeticLore = "&7Right-click to unequip";
-    public String unequipAll = "&cUnequip All";
-    public String unequipAllLore = "&7Click to remove all cosmetics";
-    public String selectSlotPrompt = "&eSelect a slot";
-    public String previousPage = "&7← Previous Page";
-    public String nextPage = "&7Next Page →";
-    public String presetSlotNone = "&8%s: None";
-    public String presetSlotCosmetic = "&7%s: &f%s";
-    public String presetSlotUnknown = "&8%s: Unknown";
-    public String typeFilterAll = "&bType: &fAll";
-    public String typeFilterSpecific = "&bType: &f%s";
-    public String typeFilterLore = "&7Click to cycle type filter";
-    public String availableOnlyEnabled = "&bAvailable Only: &aYes";
-    public String availableOnlyDisabled = "&bAvailable Only: &7No";
-    public String sortByDefault = "&bSort By: &fDefault";
-    public String sortByName = "&bSort By: &fName";
-    public String sortByRecent = "&bSort By: &fRecently Weared";
+    public String selected = "<lang 'servercosmetics.gui.selected'>";
+    public String presetLoad = "<lang 'servercosmetics.gui.preset.load'>";
+    public String presetReset = "<lang 'servercosmetics.gui.preset.reset'>";
+    public String presetOverwrite = "<lang 'servercosmetics.gui.preset.overwrite'>";
+    public String presetSave = "<lang 'servercosmetics.gui.preset.save'>";
+
+    @Comment("Line between the preset cosmetics and actions; empty for a blank line.")
+    public String presetLoreSeparator = "";
+
+    public String selectedSlot = "<yellow><lang 'servercosmetics.gui.selected_slot' '${slot}'>";
+    public String selectedSlotNone = "<lang 'servercosmetics.gui.none'>";
+    public String unequipCosmeticLore = "<lang 'servercosmetics.gui.unequip_hint'>";
+    public String recolorCosmeticLore = "<lang 'servercosmetics.gui.recolor_hint'>";
+    public String unequipAll = "<lang 'servercosmetics.gui.unequip_all'>";
+    public String unequipAllLore = "<lang 'servercosmetics.gui.unequip_all_hint'>";
+    public String selectSlotPrompt = "<lang 'servercosmetics.gui.select_slot'>";
+    public String presetSlotNone =
+        "<dark_gray><lang 'servercosmetics.gui.preset.slot_none' '${slot}'>";
+    public String presetSlotCosmetic =
+        "<gray><lang 'servercosmetics.gui.preset.slot_cosmetic' '${slot}' '<white>${cosmetic}'>";
+    public String presetSlotUnknown =
+        "<dark_gray><lang 'servercosmetics.gui.preset.slot_unknown' '${slot}'>";
+    public String typeFilterAll = "<lang 'servercosmetics.gui.type_all'>";
+    public String typeFilterDyeable = "<lang 'servercosmetics.gui.type_dyeable'>";
+    public String typeFilterSpecific =
+        "<aqua><lang 'servercosmetics.gui.type_specific' '<white>${type}'>";
+    public String typeFilterLore = "<lang 'servercosmetics.gui.type_hint'>";
+    public String availableOnlyEnabled = "<lang 'servercosmetics.gui.show_unlocked'>";
+    public String availableOnlyDisabled = "<lang 'servercosmetics.gui.show_all'>";
+    public String sortByDefault = "<lang 'servercosmetics.gui.sort_default'>";
+    public String sortByName = "<lang 'servercosmetics.gui.sort_name'>";
+    public String sortByRecent = "<lang 'servercosmetics.gui.sort_recent'>";
     public Map<String, String> type =
         new LinkedHashMap<>(
             Map.ofEntries(
-                Map.entry("HAT", "Hat"),
-                Map.entry("HELMET", "Helmet"),
-                Map.entry("CHESTPLATE", "Chestplate"),
-                Map.entry("LEGGINGS", "Leggings"),
-                Map.entry("BOOTS", "Boots"),
-                Map.entry("BODY_COSMETIC", "Body Cosmetic"),
-                Map.entry("ITEM_SKIN", "Item Skin"),
-                Map.entry("HAT_BODY_COSMETIC", "Hat/Body"),
-                Map.entry("CHESTPLATE_BODY_COSMETIC", "Chestplate/Body"),
-                Map.entry("LEGGINGS_BODY_COSMETIC", "Leggings/Body"),
-                Map.entry("BOOTS_BODY_COSMETIC", "Boots/Body")));
+                Map.entry("HAT", "<lang 'servercosmetics.type.hat'>"),
+                Map.entry("HELMET", "<lang 'servercosmetics.type.helmet'>"),
+                Map.entry("CHESTPLATE", "<lang 'servercosmetics.type.chestplate'>"),
+                Map.entry("LEGGINGS", "<lang 'servercosmetics.type.leggings'>"),
+                Map.entry("BOOTS", "<lang 'servercosmetics.type.boots'>"),
+                Map.entry("BODY_COSMETIC", "<lang 'servercosmetics.type.body'>"),
+                Map.entry("ITEM_SKIN", "<lang 'servercosmetics.type.item_skin'>"),
+                Map.entry("HAT_BODY_COSMETIC", "<lang 'servercosmetics.type.hat_body'>"),
+                Map.entry(
+                    "CHESTPLATE_BODY_COSMETIC", "<lang 'servercosmetics.type.chestplate_body'>"),
+                Map.entry("LEGGINGS_BODY_COSMETIC", "<lang 'servercosmetics.type.leggings_body'>"),
+                Map.entry("BOOTS_BODY_COSMETIC", "<lang 'servercosmetics.type.boots_body'>")));
 
     public transient Component selectedComponent;
     public transient Component presetLoadComponent;
     public transient Component presetResetComponent;
     public transient Component presetOverwriteComponent;
     public transient Component presetSaveComponent;
+    public transient Component presetLoreSeparatorComponent;
     public transient Component unequipCosmeticLoreComponent;
+    public transient Component recolorCosmeticLoreComponent;
     public transient Component unequipAllComponent;
     public transient Component unequipAllLoreComponent;
     public transient Component selectSlotPromptComponent;
-    public transient Component previousPageComponent;
-    public transient Component nextPageComponent;
     public transient Component typeFilterAllComponent;
+    public transient Component typeFilterDyeableComponent;
     public transient Component typeFilterLoreComponent;
     public transient Component availableOnlyEnabledComponent;
     public transient Component availableOnlyDisabledComponent;
@@ -246,13 +298,14 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetResetComponent = Utils.formatDisplayName(presetReset);
       presetOverwriteComponent = Utils.formatDisplayName(presetOverwrite);
       presetSaveComponent = Utils.formatDisplayName(presetSave);
+      presetLoreSeparatorComponent = Utils.formatDisplayName(presetLoreSeparator);
       unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
+      recolorCosmeticLoreComponent = Utils.formatDisplayName(recolorCosmeticLore);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);
-      previousPageComponent = Utils.formatDisplayName(previousPage);
-      nextPageComponent = Utils.formatDisplayName(nextPage);
       typeFilterAllComponent = Utils.formatDisplayName(typeFilterAll);
+      typeFilterDyeableComponent = Utils.formatDisplayName(typeFilterDyeable);
       typeFilterLoreComponent = Utils.formatDisplayName(typeFilterLore);
       availableOnlyEnabledComponent = Utils.formatDisplayName(availableOnlyEnabled);
       availableOnlyDisabledComponent = Utils.formatDisplayName(availableOnlyDisabled);
@@ -264,18 +317,39 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
 
   public static class Buttons extends CommonButtons {
     public ButtonConfig toggleColorView =
-        new ButtonConfig("Toggle view", "minecraft:diamond_chestplate", null, 10, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.color.toggle_view'>",
+            "minecraft:diamond_chestplate",
+            null,
+            10,
+            List.of());
     public ButtonConfig enterColor =
         new ButtonConfig(
-            "Enter custom color",
+            "<lang 'servercosmetics.gui.color.enter'>",
             "minecraft:oak_sign",
             null,
             9,
-            List.of("§eEnter the color in HEX format", "§ein the first line of the sign"));
+            List.of(
+                "<lang 'servercosmetics.gui.color.enter_hint.0'>",
+                "<lang 'servercosmetics.gui.color.enter_hint.1'>"));
+
+    @Comment("Legacy field name: this control decreases color saturation.")
     public ButtonConfig decreaseBrightness =
-        new ButtonConfig("Decrease brightness", "minecraft:paper", "previous", 15, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.color.decrease'>",
+            "minecraft:paper",
+            "previous",
+            15,
+            List.of());
+
+    @Comment("Legacy field name: this control increases color saturation.")
     public ButtonConfig increaseBrightness =
-        new ButtonConfig("Increase brightness", "minecraft:paper", "next", 16, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.color.increase'>",
+            "minecraft:paper",
+            "next",
+            16,
+            List.of());
 
     @Override
     public void initialize(String fileName) {
@@ -289,18 +363,40 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
 
   public static class EquipmentSlots {
     public EquipmentSlot head =
-        new EquipmentSlot(List.of(1, 3), ItemType.HAT.name(), true, "Hat", "paperdoll_head");
+        new EquipmentSlot(
+            List.of(1, 3),
+            ItemType.HAT.name(),
+            true,
+            "<lang 'servercosmetics.type.hat'>",
+            "paperdoll_head");
     public EquipmentSlot body =
         new EquipmentSlot(
-            List.of(2, 2), ItemType.BODY_COSMETIC.name(), true, "Body Cosmetic", "paperdoll_body");
+            List.of(2, 2),
+            ItemType.BODY_COSMETIC.name(),
+            true,
+            "<lang 'servercosmetics.type.body'>",
+            "paperdoll_body");
     public EquipmentSlot chest =
         new EquipmentSlot(
-            List.of(2, 3), ItemType.CHESTPLATE.name(), true, "Chestplate", "paperdoll_chest");
+            List.of(2, 3),
+            ItemType.CHESTPLATE.name(),
+            true,
+            "<lang 'servercosmetics.type.chestplate'>",
+            "paperdoll_chest");
     public EquipmentSlot legs =
         new EquipmentSlot(
-            List.of(3, 3), ItemType.LEGGINGS.name(), true, "Leggings", "paperdoll_legs");
+            List.of(3, 3),
+            ItemType.LEGGINGS.name(),
+            true,
+            "<lang 'servercosmetics.type.leggings'>",
+            "paperdoll_legs");
     public EquipmentSlot feet =
-        new EquipmentSlot(List.of(4, 3), ItemType.BOOTS.name(), true, "Boots", "paperdoll_feet");
+        new EquipmentSlot(
+            List.of(4, 3),
+            ItemType.BOOTS.name(),
+            true,
+            "<lang 'servercosmetics.type.boots'>",
+            "paperdoll_feet");
 
     public List<EquipmentSlot> initialize() {
       head = initializeSlot(head, new EquipmentSlot(), "head");
@@ -424,7 +520,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
             List.of(
                 "ff0000", "ff7700", "ffff00", "ff0099", "ffffff", "09ff00", "8800ff", "0000ff",
                 "00ffff"));
-    public String name = "Color Picker";
+    public String name = "<lang 'servercosmetics.gui.color.title'>";
     public int guiRows = DEFAULT_COLOR_PICKER_ROWS;
     public boolean replaceInventory = true;
     public String carrierItem = "minecraft:leather_horse_armor";
@@ -487,7 +583,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public static class ConfirmMessages {
-    public String confirm = "Click to Confirm";
+    public String confirm = "<lang 'servercosmetics.gui.color.confirm'>";
     public transient Component confirmComponent;
   }
 
@@ -495,7 +591,11 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String signType = "minecraft:acacia_wall_sign";
     public String signColor = "WHITE";
     public List<String> textLines =
-        new ArrayList<>(List.of("Enter the color in", "HEX format", "Example: #FFFFFF"));
+        new ArrayList<>(
+            List.of(
+                "<lang 'servercosmetics.gui.color.sign.0'>",
+                "<lang 'servercosmetics.gui.color.sign.1'>",
+                "<lang 'servercosmetics.gui.color.sign.2'>"));
     public ColorInputMessages messages = new ColorInputMessages();
 
     public transient DyeColor resolvedSignColor;
@@ -510,8 +610,8 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   }
 
   public static class ColorInputMessages {
-    public String success = "&aColor successfully changed!";
-    public String error = "&cIncorrect color format!";
+    public String success = "<lang 'servercosmetics.gui.color.success'>";
+    public String error = "<lang 'servercosmetics.gui.color.error'>";
     public transient Component successComponent;
     public transient Component errorComponent;
   }

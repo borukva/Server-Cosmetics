@@ -1,5 +1,5 @@
 {
   material: "netherite_sword",
-  "displayName": "&dRuby Spear",
+  "displayName": "<lang 'servercosmetics.item_skin.spear_ruby.name'>",
   permission: "itemskins.sword.spear_ruby",
 }

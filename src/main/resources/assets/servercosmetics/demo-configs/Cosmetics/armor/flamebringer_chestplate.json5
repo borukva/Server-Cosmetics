@@ -1,7 +1,7 @@
 {
   type: "CHESTPLATE",
-  "displayName": "<color #FF5555>Flame Bringer",
-  lore: ["<white>Author: <blue>Myllyd_Ogoy"],
+  "displayName": "<lang 'servercosmetics.cosmetic.flamebringer_chest.name'>",
+  lore: ["<lang 'servercosmetics.cosmetic.flamebringer_chest.lore.0'>"],
   sortingPriority: 2,
   permission: "cosmetics.armor.flamebringer",
 }

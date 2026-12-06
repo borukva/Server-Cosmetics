@@ -37,6 +37,12 @@ repositories {
 
 fabricApi {
     configureDataGeneration()
+    configureTests {
+        createSourceSet = true
+        modId = "servercosmetics-gametest"
+        enableClientGameTests = false
+        eula = true
+    }
 }
 
 dependencies {

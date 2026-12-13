@@ -107,6 +107,10 @@ public class PresetSlotHandler {
         }
       }
     }
+    lore.add(config.messages.presetLoreSeparatorComponent);
+    lore.add(config.messages.presetLoadComponent);
+    lore.add(config.messages.presetResetComponent);
+    lore.add(config.messages.presetOverwriteComponent);
     return lore;
   }
 }

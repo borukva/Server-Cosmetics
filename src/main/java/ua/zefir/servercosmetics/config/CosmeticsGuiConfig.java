@@ -23,6 +23,7 @@ import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
+import ua.zefir.servercosmetics.gui.paperdoll.PresetIconRenderer;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class CosmeticsGuiConfig extends AbstractGuiConfig {
@@ -132,6 +133,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     messages.initialize();
     buttons.initialize(configFilePath.getFileName().toString());
     equipmentSlotList = equipmentSlots.initialize();
+    PresetIconRenderer.registerModels();
     initializeColorPicker();
   }
 
@@ -200,6 +202,9 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetOverwrite = "<lang 'servercosmetics.gui.preset.overwrite'>";
     public String presetSave = "<lang 'servercosmetics.gui.preset.save'>";
 
+    @Comment("Line between the preset cosmetics and actions; empty for a blank line.")
+    public String presetLoreSeparator = "";
+
     public String selectedSlot = "<yellow><lang 'servercosmetics.gui.selected_slot' '${slot}'>";
     public String selectedSlotNone = "<lang 'servercosmetics.gui.none'>";
     public String unequipCosmeticLore = "<lang 'servercosmetics.gui.unequip_hint'>";
@@ -246,8 +251,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public transient Component presetLoreSeparatorComponent;
     public transient Component unequipCosmeticLoreComponent;
     public transient Component recolorCosmeticLoreComponent;
-    public transient Component previousPageComponent;
-    public transient Component nextPageComponent;
     public transient Component unequipAllComponent;
     public transient Component unequipAllLoreComponent;
     public transient Component selectSlotPromptComponent;
@@ -269,6 +272,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetResetComponent = Utils.formatDisplayName(presetReset);
       presetOverwriteComponent = Utils.formatDisplayName(presetOverwrite);
       presetSaveComponent = Utils.formatDisplayName(presetSave);
+      presetLoreSeparatorComponent = Utils.formatDisplayName(presetLoreSeparator);
       unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);

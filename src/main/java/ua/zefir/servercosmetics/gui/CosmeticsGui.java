@@ -33,7 +33,7 @@ import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.gui.paperdoll.EquipmentSlotRenderer;
-import ua.zefir.servercosmetics.gui.paperdoll.PresetCodec;
+import ua.zefir.servercosmetics.gui.paperdoll.PresetIconRenderer;
 import ua.zefir.servercosmetics.gui.paperdoll.PresetSlotHandler;
 import ua.zefir.servercosmetics.util.GuiUtils;
 import ua.zefir.servercosmetics.util.Utils;
@@ -197,24 +197,17 @@ public class CosmeticsGui extends SimpleGui {
       int presetIndex = i;
       String presetData = DatabaseManager.loadPreset(player, presetIndex);
 
-      if (presetData != null && !presetData.isEmpty()) {
-        ItemStack presetItem = new ItemStack(Items.PAPER);
-        for (var cosmetic : PresetCodec.decodeCosmetics(presetData)) {
-          var entry = CustomItemRegistry.getCosmetic(cosmetic.id().trim());
-          if (entry != null) {
-            presetItem = entry.itemStack().copy();
-            break;
-          }
-        }
-        presetItem.set(DataComponents.ITEM_NAME, Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1));
-        GuiElementBuilder builder =
-            new GuiElementBuilder(presetItem)
-                .addLoreLine(config.messages.presetLoadComponent)
-                .addLoreLine(config.messages.presetResetComponent)
-                .addLoreLine(config.messages.presetOverwriteComponent);
+      boolean saved = presetData != null && !presetData.isEmpty();
+      ItemStack presetItem = PresetIconRenderer.getDisplayItem(presetIndex, saved);
+      presetItem.set(
+          DataComponents.ITEM_NAME,
+          Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1)
+              .withStyle(style -> style.withItalic(false)));
+      GuiElementBuilder builder = new GuiElementBuilder(presetItem);
+      if (saved) {
         PresetSlotHandler.appendPresetLore(builder, presetData, config.equipmentSlotList, config);
         builder.setCallback(
-            (clickIndex, clickType, actionType, gui) -> {
+            (_, clickType, _, _) -> {
               if (clickType.shift && clickType.isLeft) {
                 DatabaseManager.deletePreset(player, presetIndex);
                 populateGui();
@@ -227,22 +220,17 @@ public class CosmeticsGui extends SimpleGui {
                 populateGui();
               }
             });
-        setSlot(slotIndex, builder);
       } else {
-        ItemStack emptyPresetItem = new ItemStack(Items.PAPER);
-        emptyPresetItem.set(
-            DataComponents.ITEM_NAME, Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1));
-        GuiElementBuilder builder =
-            new GuiElementBuilder(emptyPresetItem).addLoreLine(config.messages.presetSaveComponent);
+        builder.addLoreLine(config.messages.presetSaveComponent);
         builder.setCallback(
-            (clickIndex, clickType, actionType, gui) -> {
+            (_, clickType, _, _) -> {
               if (clickType.isRight) {
                 PresetSlotHandler.savePreset(player, presetIndex, config.equipmentSlotList);
                 populateGui();
               }
             });
-        setSlot(slotIndex, builder);
       }
+      setSlot(slotIndex, builder);
     }
   }
 

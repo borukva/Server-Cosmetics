@@ -1,5 +1,6 @@
 package ua.zefir.servercosmetics;
 
+import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -8,7 +9,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.zefir.servercosmetics.command.CosmeticCommands;
 import ua.zefir.servercosmetics.config.ConfigManager;
+import ua.zefir.servercosmetics.data.CosmeticComponents;
 import ua.zefir.servercosmetics.database.DatabaseManager;
+import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.datagen.ui.UiResourceCreator;
 
 public class ModInit implements ModInitializer {
@@ -32,6 +35,9 @@ public class ModInit implements ModInitializer {
       LOGGER.warn("=====================================================");
     }
 
+    CosmeticComponents.initialize();
+    PolymerItemUtils.CONTEXT_ITEM_CHECK.register(
+        (stack, context) -> NbtDataFixer.readCosmeticComponent(stack) != null);
     ConfigManager.registerConfigs();
     DatabaseManager.init();
 

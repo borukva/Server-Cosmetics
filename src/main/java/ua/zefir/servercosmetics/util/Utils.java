@@ -1,6 +1,5 @@
 package ua.zefir.servercosmetics.util;
 
-import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -18,14 +17,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.component.DyedItemColor;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
@@ -164,53 +161,43 @@ public class Utils {
     return actualPriority == 0 ? Integer.MAX_VALUE : actualPriority;
   }
 
-  public static ItemStack filterItemStack(ItemStack originalStack, ServerPlayer player) {
-    ItemStack stack = originalStack.copy();
-    NbtDataFixer.fixItemStackNbt(stack);
+  public static ItemStack filterItemStack(
+      ItemStack originalStack, ItemStack displayStack, ServerPlayer player) {
+    var component = NbtDataFixer.readCosmeticComponent(originalStack);
+    if (component == null) {
+      return displayStack;
+    }
 
-    if (stack.isEmpty()) {
+    ItemStack stack = displayStack.copy();
+    CustomItemEntry cosmetic = getStackCosmetic(originalStack, component.id());
+    if (cosmetic == null) {
       return stack;
     }
 
-    CustomData customDataComponent = stack.get(DataComponents.CUSTOM_DATA);
-
-    if (customDataComponent != null) {
-      CompoundTag nbt = customDataComponent.copyTag();
-
-      if (nbt.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
-        String itemSkinId = nbt.getStringOr(NEW_NBT_KEY_CUSTOM_ITEM_ID, "unknown");
-
-        CustomItemEntry skinEntry = CustomItemRegistry.getCosmetic(itemSkinId);
-        if (skinEntry == null) {
-          skinEntry = CustomItemRegistry.getCosmetic(itemSkinId + "_" + stack.getItem());
-        }
-
-        if (skinEntry == null) {
-          stack.update(
-              DataComponents.CUSTOM_DATA,
-              CustomData.EMPTY,
-              comp -> comp.update(currentNbt -> currentNbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
-          return stack;
-        } else if (skinEntry.type() == ItemType.ITEM_SKIN) {
-          if (player != null && !Permissions.check(player, skinEntry.permission(), 4)) {
-            stack.update(
-                DataComponents.CUSTOM_DATA,
-                CustomData.EMPTY,
-                comp -> comp.update(currentNbt -> currentNbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
-            return stack;
-          }
-        }
-
-        Identifier expectedItemModel = skinEntry.itemStack().get(DataComponents.ITEM_MODEL);
-        stack.set(DataComponents.ITEM_MODEL, expectedItemModel);
-
-        Equippable equippableComponent = skinEntry.itemStack().get(DataComponents.EQUIPPABLE);
-        stack.set(DataComponents.EQUIPPABLE, equippableComponent);
-
-        return stack;
-      }
+    if (cosmetic.type() == ItemType.ITEM_SKIN
+        && player != null
+        && !Permissions.check(player, cosmetic.permission(), PermissionLevel.OWNERS)) {
+      return stack;
     }
-    return originalStack;
+
+    ItemStack template = cosmetic.itemStack();
+    stack.set(DataComponents.ITEM_MODEL, template.get(DataComponents.ITEM_MODEL));
+    stack.set(DataComponents.EQUIPPABLE, template.get(DataComponents.EQUIPPABLE));
+    if (cosmetic.type() == ItemType.ITEM_SKIN && cosmetic.dyeable()) {
+      Integer color = component.color().orElse(null);
+      var dye = color == null ? template.get(DataComponents.DYED_COLOR) : new DyedItemColor(color);
+      if (dye != null) stack.set(DataComponents.DYED_COLOR, dye);
+    }
+    return stack;
+  }
+
+  public static CustomItemEntry getStackCosmetic(ItemStack stack, String cosmeticId) {
+    CustomItemEntry entry = CustomItemRegistry.getCosmetic(cosmeticId);
+    if (entry == null) {
+      Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+      return CustomItemRegistry.getCosmetic(cosmeticId + "_" + itemId);
+    }
+    return entry;
   }
 
   public static ItemStack reflectRealDurability(ItemStack displayStack, ItemStack realStack) {

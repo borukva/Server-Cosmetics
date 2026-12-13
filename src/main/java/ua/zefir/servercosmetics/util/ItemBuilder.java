@@ -21,6 +21,8 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import ua.zefir.servercosmetics.ModInit;
+import ua.zefir.servercosmetics.data.CosmeticComponent;
+import ua.zefir.servercosmetics.data.CosmeticComponents;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 
 public class ItemBuilder {
@@ -64,6 +66,11 @@ public class ItemBuilder {
         DataComponents.CUSTOM_DATA,
         CustomData.EMPTY,
         comp -> comp.update(nbt -> nbt.putString(key, value)));
+    return this;
+  }
+
+  public ItemBuilder cosmeticId(String id) {
+    stack.set(CosmeticComponents.COSMETIC, new CosmeticComponent(id, Optional.empty()));
     return this;
   }
 

@@ -5,7 +5,9 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
-      "ua.zefir.servercosmetics.cosmetic.BodyCosmeticGameTest"
+      "ua.zefir.servercosmetics.cosmetic.BodyCosmeticGameTest",
+      "ua.zefir.servercosmetics.cosmetic.CosmeticComponentGameTest",
+      "ua.zefir.servercosmetics.cosmetic.PresetGameTest"
     ]
   },
   "depends": {

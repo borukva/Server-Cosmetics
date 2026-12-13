@@ -1,7 +1,5 @@
 package ua.zefir.servercosmetics.database;
 
-import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
-
 import com.j256.ormlite.dao.Dao;
 import com.j256.ormlite.dao.DaoManager;
 import com.j256.ormlite.jdbc.JdbcConnectionSource;
@@ -15,15 +13,14 @@ import java.util.List;
 import java.util.Map;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.data.ItemType;
+import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 
 public class DatabaseManager {
   private static final String DATABASE_URL = "jdbc:sqlite:cosmetics.db";
@@ -63,7 +60,7 @@ public class DatabaseManager {
       String cosmeticId = getCosmeticIdFromStack(itemStack);
       if (cosmeticId == null) {
         ModInit.LOGGER.warn(
-            "Attempted to set a cosmetic with an ItemStack lacking a 'cosmeticItemId' for player {}",
+            "Attempted to set a cosmetic with an ItemStack lacking cosmetic selection data for player {}",
             player.getStringUUID());
         if (existingEntry != null) {
           cosmeticDao.delete(existingEntry);
@@ -151,14 +148,8 @@ public class DatabaseManager {
   }
 
   public static String getCosmeticIdFromStack(ItemStack stack) {
-    CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-    if (customData != null) {
-      CompoundTag nbt = customData.copyTag();
-      if (nbt.contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
-        return nbt.getStringOr(NEW_NBT_KEY_CUSTOM_ITEM_ID, "unknown");
-      }
-    }
-    return null;
+    var component = NbtDataFixer.readCosmeticComponent(stack);
+    return component == null ? null : component.id();
   }
 
   private static Integer getDyedColorFromStack(ItemStack stack) {

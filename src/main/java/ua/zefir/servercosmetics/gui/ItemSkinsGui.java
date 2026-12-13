@@ -1,22 +1,20 @@
 package ua.zefir.servercosmetics.gui;
 
 import static ua.zefir.servercosmetics.config.ConfigManager.ITEM_SKINS_GUI_CONFIG;
-import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
 import com.mojang.brigadier.context.CommandContext;
 import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.SguiUtils;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
-import java.util.Objects;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
+import ua.zefir.servercosmetics.data.CosmeticComponents;
+import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
 import ua.zefir.servercosmetics.gui.filters.PermissionFilter;
 import ua.zefir.servercosmetics.gui.filters.SelectedItemFilter;
@@ -83,6 +81,9 @@ public class ItemSkinsGui {
   }
 
   private static void setupDynamicSlots(PagedItemDisplayGui gui, ItemStack targetStack) {
+    if (NbtDataFixer.migrateCosmeticComponent(targetStack)) {
+      gui.getPlayer().getInventory().setChanged();
+    }
     int itemSlot = ITEM_SKINS_GUI_CONFIG.slots.itemSlot;
     if (targetStack.getItem() == Items.AIR || targetStack.isEmpty()) {
       GuiUtils.setUpButton(gui, ITEM_SKINS_GUI_CONFIG.buttons.selectItem, () -> {});
@@ -104,17 +105,17 @@ public class ItemSkinsGui {
         gui,
         ITEM_SKINS_GUI_CONFIG.buttons.removeSkin,
         () -> {
-          if (targetStack.get(DataComponents.CUSTOM_DATA) != null
-              && Objects.requireNonNull(targetStack.get(DataComponents.CUSTOM_DATA))
-                  .copyTag()
-                  .contains(NEW_NBT_KEY_CUSTOM_ITEM_ID)) {
-            targetStack.update(
-                DataComponents.CUSTOM_DATA,
-                CustomData.EMPTY,
-                comp -> comp.update(nbt -> nbt.remove(NEW_NBT_KEY_CUSTOM_ITEM_ID)));
-          }
+          removeSkin(targetStack);
 
           gui.setSlot(itemSlot, targetStack.copy());
         });
+  }
+
+  static void removeSkin(ItemStack targetStack) {
+    if (targetStack.isEmpty()) {
+      return;
+    }
+    targetStack.remove(CosmeticComponents.COSMETIC);
+    NbtDataFixer.removeLegacyCosmeticIds(targetStack);
   }
 }

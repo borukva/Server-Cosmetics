@@ -1,7 +1,6 @@
 package ua.zefir.servercosmetics.data;
 
 import static ua.zefir.servercosmetics.ModInit.id;
-import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -119,7 +118,7 @@ public class CustomItemRegistry {
                   .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                   .name(displayName)
                   .lore(lore)
-                  .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId + "_" + formattedMaterial)
+                  .cosmeticId(itemId + "_" + formattedMaterial)
                   .build();
 
       CustomItemEntry entry =
@@ -164,7 +163,7 @@ public class CustomItemRegistry {
                 .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                 .name(displayName)
                 .lore(lore)
-                .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId)
+                .cosmeticId(itemId)
                 .build();
 
     CustomItemEntry entry =

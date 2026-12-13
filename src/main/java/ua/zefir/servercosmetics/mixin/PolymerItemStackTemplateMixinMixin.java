@@ -29,8 +29,10 @@ public class PolymerItemStackTemplateMixinMixin {
       PacketContext context,
       HolderLookup.Provider lookup,
       Operation<ItemStack> original) {
-    return original.call(
-        Utils.filterItemStack(itemStack, PolymerCommonUtils.getPlayer(context)), context, lookup);
+    return Utils.filterItemStack(
+        itemStack,
+        original.call(itemStack, context, lookup),
+        PolymerCommonUtils.getPlayer(context));
   }
 
   @TargetHandler(
@@ -48,7 +50,9 @@ public class PolymerItemStackTemplateMixinMixin {
       PacketContext context,
       HolderLookup.Provider lookup,
       Operation<ItemStack> original) {
-    return original.call(
-        Utils.filterItemStack(itemStack, PolymerCommonUtils.getPlayer(context)), context, lookup);
+    return Utils.filterItemStack(
+        itemStack,
+        original.call(itemStack, context, lookup),
+        PolymerCommonUtils.getPlayer(context));
   }
 }

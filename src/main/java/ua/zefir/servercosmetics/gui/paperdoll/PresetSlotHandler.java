@@ -4,19 +4,16 @@ import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
 import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.database.DatabaseManager;
-import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class PresetSlotHandler {
@@ -27,14 +24,10 @@ public class PresetSlotHandler {
     List<String> cosmeticIds = new ArrayList<>(equipmentSlots.size());
     for (EquipmentSlot slot : equipmentSlots) {
       ItemStack equipped = holder.getCosmeticFor(slot.itemType).getCosmeticItemStack();
-      String id = "";
-      if (equipped != null && !equipped.isEmpty()) {
-        CustomData customData = equipped.get(DataComponents.CUSTOM_DATA);
-        if (customData != null) {
-          id = customData.copyTag().getStringOr(NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID, "");
-        }
-      }
-      cosmeticIds.add(id);
+      String id = equipped == null || equipped.isEmpty()
+          ? ""
+          : DatabaseManager.getCosmeticIdFromStack(equipped);
+      cosmeticIds.add(id == null ? "" : id);
     }
     String presetData = PresetCodec.encode(cosmeticIds);
     DatabaseManager.savePreset(player, presetIndex, presetData);

@@ -208,6 +208,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String selectedSlot = "<yellow><lang 'servercosmetics.gui.selected_slot' '${slot}'>";
     public String selectedSlotNone = "<lang 'servercosmetics.gui.none'>";
     public String unequipCosmeticLore = "<lang 'servercosmetics.gui.unequip_hint'>";
+    public String recolorCosmeticLore = "<lang 'servercosmetics.gui.recolor_hint'>";
     public String unequipAll = "<lang 'servercosmetics.gui.unequip_all'>";
     public String unequipAllLore = "<lang 'servercosmetics.gui.unequip_all_hint'>";
     public String selectSlotPrompt = "<lang 'servercosmetics.gui.select_slot'>";
@@ -274,6 +275,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetSaveComponent = Utils.formatDisplayName(presetSave);
       presetLoreSeparatorComponent = Utils.formatDisplayName(presetLoreSeparator);
       unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
+      recolorCosmeticLoreComponent = Utils.formatDisplayName(recolorCosmeticLore);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);

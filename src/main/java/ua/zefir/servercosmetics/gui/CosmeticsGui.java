@@ -1,6 +1,7 @@
 package ua.zefir.servercosmetics.gui;
 
 import com.mojang.brigadier.context.CommandContext;
+import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.Comparator;
@@ -8,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.component.DataComponents;
@@ -154,45 +156,72 @@ public class CosmeticsGui extends SimpleGui {
       Cosmetic cosmetic = holder.getCosmeticFor(type);
       ItemStack equippedStack = cosmetic.getCosmeticItemStack();
 
-      ItemStack displayStack;
-      if (equippedStack != null && !equippedStack.isEmpty()) {
-        displayStack = equippedStack.copy();
-      } else {
-        displayStack = EquipmentSlotRenderer.getPlaceholderItem(slotConfig);
-      }
-
+      boolean equipped = equippedStack != null && !equippedStack.isEmpty();
+      ItemStack displayStack =
+          equipped ? equippedStack.copy() : EquipmentSlotRenderer.getPlaceholderItem(slotConfig);
       GuiElementBuilder builder = new GuiElementBuilder(displayStack);
-
-      if (equippedStack != null && !equippedStack.isEmpty()) {
-        builder.addLoreLine(config.messages.unequipCosmeticLoreComponent);
-      }
-
-      if (selectedSlot != null && selectedSlot.key.equals(slotConfig.key)) {
-        builder.addLoreLine(config.messages.selectedComponent);
-      }
+      boolean selected = selectedSlot != null && selectedSlot.key.equals(slotConfig.key);
+      CustomItemEntry equippedEntry = getEquippedEntry(equippedStack);
+      boolean recolorable = equippedEntry != null && equippedEntry.dyeable();
+      appendEquipmentLore(equipped, selected, recolorable, config.messages, builder::addLoreLine);
 
       builder.setCallback(
-          (clickIndex, clickType, actionType, gui) -> {
-            if (clickType.isRight) {
-              ItemStack currentStack = cosmetic.getCosmeticItemStack();
-              if (currentStack == null || currentStack.isEmpty()) {
-                return;
-              }
-              new EquipCosmeticAction().execute(player, ItemStack.EMPTY, type);
-              populateGui();
-              return;
-            }
-            selectSlot(slotConfig);
-            populateGui();
-          });
+          (_, clickType, _, _) -> handleEquipmentSlotClick(clickType, slotConfig, cosmetic));
 
       setSlot(slotIndex, builder);
     }
   }
 
+  private static CustomItemEntry getEquippedEntry(ItemStack stack) {
+    if (stack == null || stack.isEmpty()) {
+      return null;
+    }
+    String id = DatabaseManager.getCosmeticIdFromStack(stack);
+    return id == null ? null : CustomItemRegistry.getCosmetic(id);
+  }
+
   public void reopenAfterColorSelection() {
     refreshRecentCosmetics();
     openAndPopulate();
+  }
+
+  private void handleEquipmentSlotClick(
+      ClickType click, EquipmentSlot slotConfig, Cosmetic cosmetic) {
+    if (!click.isRight) {
+      selectSlot(slotConfig);
+      populateGui();
+      return;
+    }
+    ItemStack currentStack = cosmetic.getCosmeticItemStack();
+    if (currentStack == null || currentStack.isEmpty()) return;
+    if (click.shift) {
+      CustomItemEntry entry = getEquippedEntry(currentStack);
+      if (entry == null || !entry.dyeable()) return;
+      ColorPickerComponent.openForEquipped(player, entry, currentStack, slotConfig.itemType, this);
+      return;
+    }
+    new EquipCosmeticAction().execute(player, ItemStack.EMPTY, slotConfig.itemType);
+    populateGui();
+  }
+
+  static void appendEquipmentLore(
+      boolean equipped,
+      boolean selected,
+      boolean recolorable,
+      CosmeticsGuiConfig.Messages messages,
+      Consumer<Component> addLoreLine) {
+    if (equipped || selected) {
+      addLoreLine.accept(Component.empty());
+    }
+    if (equipped) {
+      addLoreLine.accept(messages.unequipCosmeticLoreComponent);
+      if (recolorable) {
+        addLoreLine.accept(messages.recolorCosmeticLoreComponent);
+      }
+    }
+    if (selected) {
+      addLoreLine.accept(messages.selectedComponent);
+    }
   }
 
   private void drawPresetSlots() {
@@ -285,7 +314,7 @@ public class CosmeticsGui extends SimpleGui {
             .setName(config.messages.unequipAllComponent)
             .addLoreLine(config.messages.unequipAllLoreComponent);
     builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
+        (_, _, _, _) -> {
           for (EquipmentSlot slot : config.equipmentSlotList) {
             new EquipCosmeticAction().execute(player, ItemStack.EMPTY, slot.itemType);
           }

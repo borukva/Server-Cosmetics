@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import ua.zefir.servercosmetics.data.BodyCosmeticsData;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.database.DatabaseManager;
@@ -28,7 +30,7 @@ import ua.zefir.servercosmetics.database.DatabaseManager;
 public class BodyCosmetic implements Cosmetic {
   private final ServerPlayer player;
   private final ItemType itemType;
-  private final Entity bodyCosmeticsModel;
+  @Nullable private Entity bodyCosmeticsModel;
   private ItemStack cosmeticItemStack = ItemStack.EMPTY;
   private ItemStack cosmeticItemStackWhenSneaking = ItemStack.EMPTY;
   private BodyCosmeticsData cosmeticData;
@@ -36,7 +38,6 @@ public class BodyCosmetic implements Cosmetic {
   private boolean isTilted = false;
 
   public BodyCosmetic(ServerPlayer player, ItemType itemType) {
-    this.bodyCosmeticsModel = new ArmorStand(EntityTypes.ARMOR_STAND, player.level());
     this.player = player;
     this.itemType = itemType;
   }
@@ -53,10 +54,10 @@ public class BodyCosmetic implements Cosmetic {
 
   @Override
   public void init() {
+    unequip();
     cosmeticItemStack = DatabaseManager.getCosmeticItemStack(player, itemType);
 
     if (cosmeticItemStack.isEmpty()) {
-      unequip();
       return;
     }
 
@@ -72,6 +73,7 @@ public class BodyCosmetic implements Cosmetic {
     }
 
     // Configure the ArmorStand
+    bodyCosmeticsModel = new ArmorStand(EntityTypes.ARMOR_STAND, player.level());
     bodyCosmeticsModel.setPos(player.getX(), player.getY(), player.getZ());
     bodyCosmeticsModel.setInvulnerable(true);
     bodyCosmeticsModel.setNoGravity(true);
@@ -87,13 +89,11 @@ public class BodyCosmetic implements Cosmetic {
             new ClientboundAddEntityPacket(
                 bodyCosmeticsModel, 1, bodyCosmeticsModel.blockPosition()));
     setItem(cosmeticItemStack);
-    player
-        .level()
-        .getChunkSource()
-        .sendToTrackingPlayersAndSelf(
-            player,
-            new ClientboundSetEntityDataPacket(
-                bodyCosmeticsModel.getId(), bodyCosmeticsModel.getEntityData().packDirty()));
+    ClientboundSetEntityDataPacket metadataPacket =
+        createSpawnDataPacket(bodyCosmeticsModel.getId(), bodyCosmeticsModel.getEntityData());
+    if (metadataPacket != null) {
+      player.level().getChunkSource().sendToTrackingPlayersAndSelf(player, metadataPacket);
+    }
 
     // Set the cosmetic to ride the player
     bodyCosmeticsModel.startRiding(player, true, false);
@@ -103,15 +103,16 @@ public class BodyCosmetic implements Cosmetic {
         .sendToTrackingPlayersAndSelf(player, new ClientboundSetPassengersPacket(player));
   }
 
+  @Nullable
+  static ClientboundSetEntityDataPacket createSpawnDataPacket(
+      int entityId, SynchedEntityData data) {
+    var values = data.getNonDefaultValues();
+    return values == null ? null : new ClientboundSetEntityDataPacket(entityId, values);
+  }
+
   @Override
   public void onUnload() {
-    if (!cosmeticItemStack.isEmpty()) {
-      player
-          .level()
-          .getChunkSource()
-          .sendToTrackingPlayersAndSelf(
-              player, new ClientboundRemoveEntitiesPacket(bodyCosmeticsModel.getId()));
-    }
+    unequip();
   }
 
   @Override
@@ -125,15 +126,15 @@ public class BodyCosmetic implements Cosmetic {
   }
 
   private void tickYaw() {
-    (bodyCosmeticsModel).setYRot(player.yBodyRot);
+    Entity model = Objects.requireNonNull(bodyCosmeticsModel);
+    model.setYRot(player.yBodyRot);
     player
         .level()
         .getChunkSource()
         .sendToTrackingPlayersAndSelf(
             player,
             new ClientboundRotateHeadPacket(
-                bodyCosmeticsModel,
-                (byte) Mth.floor(bodyCosmeticsModel.getYRot() * 256.0F / 360.0F)));
+                model, (byte) Mth.floor(model.getYRot() * 256.0F / 360.0F)));
   }
 
   private void tickIsHidden() {
@@ -166,32 +167,35 @@ public class BodyCosmetic implements Cosmetic {
   }
 
   private void setItem(ItemStack itemStack) {
+    Entity model = Objects.requireNonNull(bodyCosmeticsModel);
     List<Pair<EquipmentSlot, ItemStack>> equipmentList =
         ImmutableList.of(new Pair<>(EquipmentSlot.HEAD, itemStack));
     player
         .level()
         .getChunkSource()
         .sendToTrackingPlayersAndSelf(
-            player, new ClientboundSetEquipmentPacket(bodyCosmeticsModel.getId(), equipmentList));
+            player, new ClientboundSetEquipmentPacket(model.getId(), equipmentList));
   }
 
   public void unequip() {
-    if (!this.cosmeticItemStack.isEmpty()) {
-      bodyCosmeticsModel.stopRiding();
+    Entity model = bodyCosmeticsModel;
+    this.bodyCosmeticsModel = null;
+    this.cosmeticItemStack = ItemStack.EMPTY;
+    this.cosmeticItemStackWhenSneaking = ItemStack.EMPTY;
+    this.cosmeticData = null;
+    this.isHidden = false;
+    this.isTilted = false;
+    if (model != null) {
+      model.stopRiding();
       player
           .level()
           .getChunkSource()
-          .sendToTrackingPlayersAndSelf(
-              player, new ClientboundRemoveEntitiesPacket(bodyCosmeticsModel.getId()));
+          .sendToTrackingPlayersAndSelf(player, new ClientboundRemoveEntitiesPacket(model.getId()));
       player
           .level()
           .getChunkSource()
           .sendToTrackingPlayersAndSelf(player, new ClientboundSetPassengersPacket(player));
     }
-    this.cosmeticItemStack = ItemStack.EMPTY;
-    this.cosmeticItemStackWhenSneaking = ItemStack.EMPTY;
-    this.isHidden = false;
-    this.isTilted = false;
   }
 
   @Override
@@ -199,6 +203,7 @@ public class BodyCosmetic implements Cosmetic {
     return itemType;
   }
 
+  @Nullable
   public Entity getBodyCosmeticsModel() {
     return bodyCosmeticsModel;
   }

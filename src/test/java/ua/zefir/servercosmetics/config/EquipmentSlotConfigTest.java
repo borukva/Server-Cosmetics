@@ -16,12 +16,18 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import ua.zefir.servercosmetics.TestEnvironment;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig.EquipmentSlot;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 import ua.zefir.servercosmetics.util.Utils;
 
 class EquipmentSlotConfigTest {
+
+  @org.junit.jupiter.api.BeforeAll
+  static void initializeLoader() {
+    TestEnvironment.initializeLoader();
+  }
 
   @AfterEach
   void clearRequestedModels() {
@@ -43,7 +49,8 @@ class EquipmentSlotConfigTest {
     CosmeticsGuiConfig.Messages defaults = new CosmeticsGuiConfig.Messages();
     JsonObject json = Json5ConfigStore.toObject(defaults, Path.of("CosmeticsGUI.json5"));
 
-    assertEquals("&7Right-click to unequip", json.get(String.class, "unequipCosmeticLore"));
+    assertEquals(
+        "<lang 'servercosmetics.gui.unequip_hint'>", json.get(String.class, "unequipCosmeticLore"));
     assertFalse(json.containsKey("removeCosmetic"));
     assertFalse(json.containsKey("removeCosmeticLore"));
     assertFalse(json.containsKey("unequipCosmeticLoreComponent"));

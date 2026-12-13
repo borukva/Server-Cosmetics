@@ -1,7 +1,7 @@
 {
   type: "boots",
-  "displayName": "<color #FF5555>Flame Bringer",
-  lore: ["Author: <blue>Myllyd_Ogoy"],
+  "displayName": "<lang 'servercosmetics.cosmetic.flamebringer_feet.name'>",
+  lore: ["<lang 'servercosmetics.cosmetic.flamebringer_feet.lore.0'>"],
   sortingPriority: 4,
   permission: "cosmetics.armor.flamebringer",
 }

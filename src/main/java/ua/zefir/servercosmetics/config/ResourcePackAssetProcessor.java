@@ -33,19 +33,26 @@ public class ResourcePackAssetProcessor {
         builder -> {
           CustomItemRegistry.materializeAll();
           RuntimeModelManager.generateAndProvideModels(builder::addData);
-          processResourcePackAssets(builder);
         });
+    PolymerResourcePackUtils.RESOURCE_PACK_AFTER_INITIAL_CREATION_EVENT.register(
+        ResourcePackAssetProcessor::processResourcePackAssets);
   }
 
   private static void processResourcePackAssets(ResourcePackBuilder builder) {
     Path resourcePackSourceDir = MainConfig.SERVER_COSMETICS_DIR.resolve("Assets");
+    processResourcePackAssets(resourcePackSourceDir, builder);
+  }
+
+  static void processResourcePackAssets(Path resourcePackSourceDir, ResourcePackBuilder writer) {
     if (!ensureDirectoryExists(resourcePackSourceDir)) {
       return;
     }
 
     ModInit.LOGGER.info("Scanning for resources in: {}", resourcePackSourceDir.toAbsolutePath());
     try (Stream<Path> pathStream = Files.walk(resourcePackSourceDir)) {
-      pathStream.filter(Files::isRegularFile).forEach(path -> processAssetFile(path, builder));
+      pathStream
+          .filter(Files::isRegularFile)
+          .forEach(path -> processAssetFile(resourcePackSourceDir, path, writer));
     } catch (IOException e) {
       ModInit.LOGGER.error(
           "Error walking directory {} for resource pack generation",
@@ -72,12 +79,22 @@ public class ResourcePackAssetProcessor {
     return false;
   }
 
-  private static void processAssetFile(Path filePath, ResourcePackBuilder builder) {
+  private static void processAssetFile(
+      Path sourceDirectory, Path filePath, ResourcePackBuilder builder) {
     String fileName = filePath.getFileName().toString().toLowerCase(Locale.ROOT);
 
     try {
       byte[] data = Files.readAllBytes(filePath);
       String baseName = filePath.getFileName().toString();
+      Path relativePath = sourceDirectory.relativize(filePath);
+      if (relativePath.startsWith("lang")) {
+        addData(
+            builder,
+            "assets/servercosmetics/" + relativePath.toString().replace('\\', '/'),
+            baseName,
+            data);
+        return;
+      }
 
       if (fileName.endsWith(".png")) {
         processPngAsset(builder, baseName, fileName, data);

@@ -21,6 +21,8 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import ua.zefir.servercosmetics.ModInit;
+import ua.zefir.servercosmetics.data.CosmeticComponent;
+import ua.zefir.servercosmetics.data.CosmeticComponents;
 import ua.zefir.servercosmetics.datagen.RuntimeModelManager;
 
 public class ItemBuilder {
@@ -55,9 +57,8 @@ public class ItemBuilder {
     return this;
   }
 
-  public ItemBuilder dye(int color) {
+  private void dye(int color) {
     stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
-    return this;
   }
 
   public ItemBuilder customData(String key, String value) {
@@ -68,25 +69,26 @@ public class ItemBuilder {
     return this;
   }
 
+  public ItemBuilder cosmeticId(String id) {
+    stack.set(CosmeticComponents.COSMETIC, new CosmeticComponent(id, Optional.empty()));
+    return this;
+  }
+
   public ItemBuilder applyCosmeticLogic(String cosmeticId, boolean dyeable, int defaultColor) {
     Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-
-    if (dyeable) {
-      this.dye(defaultColor);
-    }
 
     if (equippable != null && equippable.slot() != EquipmentSlot.BODY) {
       EquipmentSlot slot = equippable.slot();
       String armorId = cosmeticId.replace("_" + slot.getName().toLowerCase(), "");
 
-      RuntimeModelManager.requestArmorModel(armorId, slot);
+      RuntimeModelManager.requestArmorModel(armorId, slot, dyeable, defaultColor);
 
       this.stack = new ItemStack(getLeatherArmorFor(slot));
 
       Identifier itemModelId = id(cosmeticId);
       stack.set(DataComponents.ITEM_MODEL, itemModelId);
 
-      Identifier armorModelId = id(armorId);
+      Identifier armorModelId = id(cosmeticId);
       ResourceKey<EquipmentAsset> layers =
           ResourceKey.create(EquipmentAssets.ROOT_ID, armorModelId);
 
@@ -118,6 +120,9 @@ public class ItemBuilder {
       }
     }
 
+    if (dyeable) {
+      this.dye(defaultColor);
+    }
     return this;
   }
 

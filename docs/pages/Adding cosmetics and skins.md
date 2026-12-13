@@ -13,13 +13,41 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 | `CHESTPLATE_BODY_COSMETIC`,`LEGGINGS_BODY_COSMETIC`, `BOOTS_BODY_COSMETIC`, `HAT_BODY_COSMETIC` | Body cosmetic occupying armor slots            | Automatically determined by type                                                          |
 | _(no `type` field)_                                                                             | Item skin                                      | Specified via `material` (can be a list)                                                  |
 
+## Cosmetic sorting groups
+
+Set the optional `sortGroup` field to the same value on cosmetics that should appear together:
+
+```json5
+// Each piece of an armor set:
+{
+  sortGroup: "elf",
+}
+```
+
+```json5
+// Each hat in a themed collection:
+{
+  sortGroup: "christmas_hats",
+}
+```
+
+Groups apply in the cosmetics menu's **Default** sort mode, with or without a selected equipment slot. **Name** and **Recent** sorting are unchanged. Item skins are unaffected.
+
+The group's priority is the lowest nonzero `sortingPriority` among all its cosmetics, even when some are filtered out. A group with only zero priorities appears last. Inside a group, cosmetics are ordered by equipment slot (head, chest, legs, feet, body), then their own priority, then ID. Hats in the same group therefore follow their own priorities. No unique priority ranges are needed for different sets.
+
+Ungrouped cosmetics retain their own priority; equal priorities are ordered deterministically by ID. Group ties are ordered by the case-sensitive group ID, with groups before ungrouped cosmetics at the same priority. One cosmetic can belong to only one group. Missing or blank `sortGroup` means no group; surrounding whitespace is trimmed. Groups may continue onto the next page.
+
+Configure the slot order in `CosmeticsGUI.json5` with `sortSlotOrder`
+(default: `["HAT", "CHESTPLATE", "LEGGINGS", "BOOTS", "BODY_COSMETIC"]`).
+Helmet and body-cosmetic variants use their equipped slot. Unlisted slots sort last.
+
 ## Hats
 
 **File: `ServerCosmetics/Cosmetics/hats/top_hat.json5`**
 ```json5
 {
   type: "HAT",
-  material: "minecraft:leather_horse_armor", // Use leather_horse_armor to make it dyeable via the color picker
+  dyeable: true,
   "displayName": "&bFancy Paintable Hat",
   permission: "cosmetics.hat.top_hat",
 }
@@ -40,7 +68,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 ### Fields
 
 - `type` (required): Must be `HAT` for hat cosmetics.
-- `material` (required for hats): The base Minecraft item. `minecraft:leather_horse_armor` makes the cosmetic dyeable via the color picker. You can omit the `minecraft:` prefix.
+- `material`: The base Minecraft item for non-dyeable hats. You can omit the `minecraft:` prefix.
 - `displayName` (string): Name shown in the GUI. Supports QuickText tags and legacy color codes (see [Formatting](Formatting.md)).
 - `lore` (list of strings, optional): Description lines shown in the GUI.
 - `sortingPriority` (integer, optional): Lower values are sorted first. `0` (default) pushes items to the end.
@@ -48,7 +76,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 
 ### Paintable hats
 
-When `material` is `minecraft:leather_horse_armor`, clicking the cosmetic in the GUI opens a color picker instead of equipping it directly. The player can pick a color, then confirm to equip the dyed cosmetic.
+Set `dyeable: true` to open the color picker when a player selects the hat in the GUI or receives it via `/wearcosmetic`. Dyeable hats use `minecraft:leather_horse_armor` automatically, even if an existing config specifies another material. Non-dyeable hats are equipped immediately.
 
 ## Armor Cosmetics
 
@@ -86,7 +114,7 @@ The `_layer_1` / `_layer_2` textures are used as trim pattern textures on chainm
 
 ## Body Cosmetics
 
-Body cosmetics are rendered as invisible passenger entities on the player.
+Body cosmetics are rendered as invisible passenger entities on the player. When `dyeable: true`, they also use `minecraft:leather_horse_armor` automatically.
 
 **File: `ServerCosmetics/Cosmetics/body/body_cosmetic.json5`**
 ```json5

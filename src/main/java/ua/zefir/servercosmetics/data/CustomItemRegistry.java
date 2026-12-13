@@ -1,11 +1,11 @@
 package ua.zefir.servercosmetics.data;
 
 import static ua.zefir.servercosmetics.ModInit.id;
-import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM_ITEM_ID;
 
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.ModInit;
@@ -118,7 +118,7 @@ public class CustomItemRegistry {
                   .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                   .name(displayName)
                   .lore(lore)
-                  .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId + "_" + formattedMaterial)
+                  .cosmeticId(itemId + "_" + formattedMaterial)
                   .build();
 
       CustomItemEntry entry =
@@ -130,6 +130,7 @@ public class CustomItemRegistry {
               ItemType.ITEM_SKIN,
               formattedMaterial,
               sortingPriority,
+              null,
               dyeable,
               null);
       catalog.add(entry);
@@ -163,7 +164,7 @@ public class CustomItemRegistry {
                 .applyCosmeticLogic(itemId, dyeable, getDefaultDyeColor())
                 .name(displayName)
                 .lore(lore)
-                .customData(NEW_NBT_KEY_CUSTOM_ITEM_ID, itemId)
+                .cosmeticId(itemId)
                 .build();
 
     CustomItemEntry entry =
@@ -202,6 +203,7 @@ public class CustomItemRegistry {
             type,
             baseItemMaterial,
             sortingPriority,
+            definition.sortGroup,
             dyeable,
             bodyData);
       }
@@ -218,6 +220,7 @@ public class CustomItemRegistry {
             type,
             baseItemMaterial,
             sortingPriority,
+            definition.sortGroup,
             dyeable,
             bodyData);
       }
@@ -230,6 +233,7 @@ public class CustomItemRegistry {
               type,
               baseItemMaterial,
               sortingPriority,
+              definition.sortGroup,
               dyeable,
               null);
       default -> // HAT and other types
@@ -241,6 +245,7 @@ public class CustomItemRegistry {
               type,
               baseItemMaterial,
               sortingPriority,
+              definition.sortGroup,
               dyeable,
               null);
     };
@@ -343,10 +348,16 @@ public class CustomItemRegistry {
 
   private static List<Component> parseLore(CustomItemDefinition definition) {
     List<String> loreStrings = definition.lore == null ? List.of() : definition.lore;
-    return loreStrings.stream().map(Utils::formatDisplayName).toList();
+    return loreStrings.stream()
+        .<Component>map(line -> Utils.formatDisplayName(line).copy().withStyle(ChatFormatting.GRAY))
+        .toList();
   }
 
   private static String parseBaseMaterial(CustomItemDefinition definition, ItemType type) {
+    if (definition.isDyeable() && (type == ItemType.HAT || type.isBodyCosmetic())) {
+      return "minecraft:leather_horse_armor";
+    }
+
     return switch (type) {
       case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "leather_" + type.name().toLowerCase();
       default -> {

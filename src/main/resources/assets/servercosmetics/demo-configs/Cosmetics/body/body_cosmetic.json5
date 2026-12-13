@@ -1,8 +1,8 @@
 {
   type: "BODY_COSMETIC",
   material: "PAPER",
-  "displayName": "<blue>Body cosmetic",
-  lore: ["Some description"],
+  "displayName": "<lang 'servercosmetics.cosmetic.body_cosmetic.name'>",
+  lore: ["<lang 'servercosmetics.cosmetic.body_cosmetic.lore.0'>"],
 
   // Model configuration, all false by default
   isMirrored: true,

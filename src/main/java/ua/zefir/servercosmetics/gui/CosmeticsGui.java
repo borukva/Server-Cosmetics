@@ -33,6 +33,7 @@ import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.gui.paperdoll.EquipmentSlotRenderer;
+import ua.zefir.servercosmetics.gui.paperdoll.PresetCodec;
 import ua.zefir.servercosmetics.gui.paperdoll.PresetSlotHandler;
 import ua.zefir.servercosmetics.util.GuiUtils;
 import ua.zefir.servercosmetics.util.Utils;
@@ -197,7 +198,14 @@ public class CosmeticsGui extends SimpleGui {
       String presetData = DatabaseManager.loadPreset(player, presetIndex);
 
       if (presetData != null && !presetData.isEmpty()) {
-        ItemStack presetItem = PresetSlotHandler.getPresetDisplayItem(presetData);
+        ItemStack presetItem = new ItemStack(Items.PAPER);
+        for (var cosmetic : PresetCodec.decodeCosmetics(presetData)) {
+          var entry = CustomItemRegistry.getCosmetic(cosmetic.id().trim());
+          if (entry != null) {
+            presetItem = entry.itemStack().copy();
+            break;
+          }
+        }
         presetItem.set(DataComponents.ITEM_NAME, Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1));
         GuiElementBuilder builder =
             new GuiElementBuilder(presetItem)

@@ -190,6 +190,11 @@ public class CosmeticsGui extends SimpleGui {
     }
   }
 
+  public void reopenAfterColorSelection() {
+    refreshRecentCosmetics();
+    openAndPopulate();
+  }
+
   private void drawPresetSlots() {
     List<Integer> presetSlots = config.presetSlots;
     for (int i = 0; i < presetSlots.size(); i++) {
@@ -461,11 +466,7 @@ public class CosmeticsGui extends SimpleGui {
             selectedSlot == null ? entry.type().equippedSlotType() : selectedSlot.itemType;
         if (entry.dyeable()) {
           element.setCallback(
-              () -> {
-                new OpenColorPickerAction(slotType).execute(player, entry, this);
-                refreshRecentCosmetics();
-                populateGui();
-              });
+              () -> new OpenColorPickerAction(slotType).execute(player, entry, this));
         } else {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(

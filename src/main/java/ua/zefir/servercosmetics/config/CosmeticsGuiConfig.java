@@ -201,8 +201,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetSave = "<lang 'servercosmetics.gui.preset.save'>";
 
     public String selectedSlot = "<yellow><lang 'servercosmetics.gui.selected_slot' '${slot}'>";
-    public String previousPage = "<lang 'servercosmetics.gui.back'>";
-    public String nextPage = "<lang 'servercosmetics.gui.next'>";
     public String selectedSlotNone = "<lang 'servercosmetics.gui.none'>";
     public String unequipCosmeticLore = "<lang 'servercosmetics.gui.unequip_hint'>";
     public String unequipAll = "<lang 'servercosmetics.gui.unequip_all'>";
@@ -272,8 +270,6 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       presetOverwriteComponent = Utils.formatDisplayName(presetOverwrite);
       presetSaveComponent = Utils.formatDisplayName(presetSave);
       unequipCosmeticLoreComponent = Utils.formatDisplayName(unequipCosmeticLore);
-      previousPageComponent = Utils.formatDisplayName(previousPage);
-      nextPageComponent = Utils.formatDisplayName(nextPage);
       unequipAllComponent = Utils.formatDisplayName(unequipAll);
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);

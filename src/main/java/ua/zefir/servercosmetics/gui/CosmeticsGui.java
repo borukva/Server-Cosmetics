@@ -34,6 +34,7 @@ import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.gui.paperdoll.EquipmentSlotRenderer;
 import ua.zefir.servercosmetics.gui.paperdoll.PresetSlotHandler;
+import ua.zefir.servercosmetics.util.GuiUtils;
 import ua.zefir.servercosmetics.util.Utils;
 
 public class CosmeticsGui extends SimpleGui {
@@ -102,6 +103,9 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   public void populateGui() {
+    var items = getFilteredItems();
+    currentPage = GuiUtils.clampPage(currentPage, items.size(), config.gridSlots.size());
+    state.setGuiCurrentPage(currentPage);
     clearSlots();
     drawEquipmentSlots();
     drawPresetSlots();
@@ -109,9 +113,9 @@ public class CosmeticsGui extends SimpleGui {
     drawUnequipAllButton();
     drawTypeFilterButton();
     drawAvailableFilterButton();
-    drawSortByButton();
-    drawGridItems();
-    drawNavigation();
+    if (!items.isEmpty()) drawSortByButton();
+    drawGridItems(items);
+    drawNavigation(items.size());
   }
 
   private void clearSlots() {
@@ -129,7 +133,6 @@ public class CosmeticsGui extends SimpleGui {
     }
     state.setGuiSelectedSlotKey(selectedSlot == null ? null : selectedSlot.key);
     currentPage = 0;
-    state.setGuiCurrentPage(0);
   }
 
   private void validateTypeFilter() {
@@ -254,7 +257,6 @@ public class CosmeticsGui extends SimpleGui {
           selectedSlot = null;
           state.setGuiSelectedSlotKey(null);
           currentPage = 0;
-          state.setGuiCurrentPage(0);
           populateGui();
         });
     setSlot(slotIndex, builder);
@@ -325,7 +327,6 @@ public class CosmeticsGui extends SimpleGui {
           typeFilter = typeFilter.next(getTypeFilterOptions(), hasDyeableItems());
           state.setGuiTypeFilter(typeFilter);
           currentPage = 0;
-          state.setGuiCurrentPage(0);
           populateGui();
         });
     setSlot(slotIndex, builder);
@@ -344,16 +345,12 @@ public class CosmeticsGui extends SimpleGui {
           availableOnly = !availableOnly;
           state.setGuiAvailableOnly(availableOnly);
           currentPage = 0;
-          state.setGuiCurrentPage(0);
           populateGui();
         });
     setSlot(slotIndex, builder);
   }
 
   private void drawSortByButton() {
-    if (getFilteredItems().isEmpty()) {
-      return;
-    }
     int slotIndex = config.sortByButtonIndex;
     ItemStack item = new ItemStack(Items.NETHER_STAR);
     Component name =
@@ -364,7 +361,7 @@ public class CosmeticsGui extends SimpleGui {
         };
     GuiElementBuilder builder = new GuiElementBuilder(item).setName(name);
     builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
+        (_, _, _, _) -> {
           sortMode = sortMode.next();
           state.setGuiSortMode(sortMode);
           populateGui();
@@ -441,9 +438,8 @@ public class CosmeticsGui extends SimpleGui {
     return index < 0 ? Integer.MAX_VALUE : index;
   }
 
-  private void drawGridItems() {
+  private void drawGridItems(List<CustomItemEntry> filteredItems) {
     List<Integer> gridSlots = config.gridSlots;
-    List<CustomItemEntry> filteredItems = getFilteredItems();
     int itemsPerPage = gridSlots.size();
     int startIndex = currentPage * itemsPerPage;
 
@@ -456,7 +452,7 @@ public class CosmeticsGui extends SimpleGui {
         ItemStack displayStack = entry.itemStack().copy();
         GuiElementBuilder element = new GuiElementBuilder(displayStack);
 
-        boolean owned = Permissions.check(player, entry.permission(), 4);
+        boolean owned = Permissions.check(player, entry.permission(), PermissionLevel.OWNERS);
         element.addLoreLine(
             owned ? config.messages.unlockedComponent : config.messages.lockedComponent);
 
@@ -468,68 +464,48 @@ public class CosmeticsGui extends SimpleGui {
         ItemType slotType =
             selectedSlot == null ? entry.type().equippedSlotType() : selectedSlot.itemType;
         if (entry.dyeable()) {
-          OpenColorPickerAction colorPickerAction =
-              new OpenColorPickerAction(slotType);
           element.setCallback(
-              (clickIndex, clickType, actionType, gui) -> {
-                colorPickerAction.execute(player, entry, this);
+              () -> {
+                new OpenColorPickerAction(slotType).execute(player, entry, this);
                 refreshRecentCosmetics();
                 populateGui();
               });
         } else {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(
-              (clickIndex, clickType, actionType, gui) -> {
+              (_, _, _, _) -> {
                 equipAction.execute(player, entry, slotType);
                 refreshRecentCosmetics();
                 populateGui();
               });
         }
         setSlot(slot, element);
-      } else {
-        clearSlot(slot);
       }
     }
   }
 
-  private void drawNavigation() {
-    List<Integer> gridSlots = config.gridSlots;
-    int itemsPerPage = gridSlots.size();
-    List<CustomItemEntry> filteredItems = getFilteredItems();
-    int totalPages =
-        itemsPerPage > 0 ? (filteredItems.size() + itemsPerPage - 1) / itemsPerPage : 1;
-
-    int previousSlot = config.previousPageSlot;
-    int nextSlot = config.nextPageSlot;
-
+  private void drawNavigation(int itemCount) {
     if (currentPage > 0) {
-      ItemStack prevItem = new ItemStack(Items.PAPER);
-      GuiElementBuilder prevBuilder =
-          new GuiElementBuilder(prevItem).setName(config.messages.previousPageComponent);
-      prevBuilder.setCallback(
-          (clickIndex, clickType, actionType, gui) -> {
+      GuiUtils.setUpButton(
+          this,
+          config.buttons.previous,
+          () -> {
             currentPage--;
-            state.setGuiCurrentPage(currentPage);
             populateGui();
-          });
-      setSlot(previousSlot, prevBuilder);
-    } else {
-      setSlot(previousSlot, new GuiElementBuilder(ItemStack.EMPTY));
+          },
+          config.previousPageSlot);
     }
 
-    if (currentPage < totalPages - 1) {
-      ItemStack nextItem = new ItemStack(Items.PAPER);
-      GuiElementBuilder nextBuilder =
-          new GuiElementBuilder(nextItem).setName(config.messages.nextPageComponent);
-      nextBuilder.setCallback(
-          (clickIndex, clickType, actionType, gui) -> {
+    int pageSize = config.gridSlots.size();
+    if (pageSize > 0 && (currentPage + 1) * pageSize < itemCount) {
+      GuiUtils.setUpButton(
+          this,
+          config.buttons.next,
+          () -> {
             currentPage++;
-            state.setGuiCurrentPage(currentPage);
             populateGui();
-          });
-      setSlot(nextSlot, nextBuilder);
-    } else {
-      setSlot(nextSlot, new GuiElementBuilder(ItemStack.EMPTY));
+          },
+          config.nextPageSlot);
     }
   }
 }

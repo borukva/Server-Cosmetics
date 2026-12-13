@@ -4,7 +4,6 @@ import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -60,9 +59,15 @@ public class PagedItemDisplayGui extends SimpleGui {
                   }
                   return duplicates.add(entry.id());
                 })
-            .sorted(Comparator.comparing(CustomItemEntry::id))
-            .collect(Collectors.toList());
+            .sorted(
+                Comparator.comparingInt(
+                        (CustomItemEntry entry) ->
+                            Utils.getSortablePriority(entry.sortingPriority()))
+                    .thenComparing(CustomItemEntry::id))
+            .toList();
 
+    currentPage =
+        GuiUtils.clampPage(currentPage, filteredItems.size(), guiConfig.displaySlots.size());
     drawItems(filteredItems);
     setupNavigation(filteredItems.size());
     filterManager.drawFilterButtons();
@@ -72,9 +77,6 @@ public class PagedItemDisplayGui extends SimpleGui {
     List<Integer> displaySlots = guiConfig.displaySlots;
     int itemsPerPage = displaySlots.size();
     int startIndex = currentPage * itemsPerPage;
-
-    itemsToDisplay.sort(
-        Comparator.comparing(entry -> Utils.getSortablePriority(entry.sortingPriority())));
 
     for (int i = 0; i < itemsPerPage; i++) {
       int itemIndex = startIndex + i;
@@ -112,23 +114,9 @@ public class PagedItemDisplayGui extends SimpleGui {
   }
 
   private void setupNavigation(int totalFilteredItems) {
-    int itemsPerPage = guiConfig.displaySlots.size();
-
-    // Next Button
-    if ((currentPage + 1) * itemsPerPage < totalFilteredItems) {
-      GuiUtils.setUpButton(
-          this,
-          guiConfig.commonButtons.next,
-          () -> {
-            currentPage++;
-            populateGui();
-          });
-    } else {
-      clearSlot(guiConfig.commonButtons.next.slotIndex);
-    }
-
-    // Previous Button
-    if (currentPage - 1 >= 0) {
+    int size = guiConfig.displaySlots.size();
+    int pages = size > 0 ? (totalFilteredItems + size - 1) / size : 0;
+    if (pages > 1 && currentPage > 0) {
       GuiUtils.setUpButton(
           this,
           guiConfig.commonButtons.previous,
@@ -138,6 +126,17 @@ public class PagedItemDisplayGui extends SimpleGui {
           });
     } else {
       clearSlot(guiConfig.commonButtons.previous.slotIndex);
+    }
+    if (currentPage < pages - 1) {
+      GuiUtils.setUpButton(
+          this,
+          guiConfig.commonButtons.next,
+          () -> {
+            currentPage++;
+            populateGui();
+          });
+    } else {
+      clearSlot(guiConfig.commonButtons.next.slotIndex);
     }
   }
 

@@ -8,7 +8,8 @@
       "ua.zefir.servercosmetics.cosmetic.BodyCosmeticGameTest",
       "ua.zefir.servercosmetics.cosmetic.ItemSkinGameTest",
       "ua.zefir.servercosmetics.cosmetic.CosmeticComponentGameTest",
-      "ua.zefir.servercosmetics.cosmetic.PresetGameTest"
+      "ua.zefir.servercosmetics.cosmetic.PresetGameTest",
+      "ua.zefir.servercosmetics.data.NavigationGameTest"
     ]
   },
   "depends": {

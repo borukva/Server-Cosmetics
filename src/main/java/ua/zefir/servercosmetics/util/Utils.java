@@ -22,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.equipment.Equippable;
 import ua.zefir.servercosmetics.ModInit;
@@ -97,11 +96,7 @@ public class Utils {
       return 1;
     }
 
-    boolean isColorable =
-        Items.LEATHER_HORSE_ARMOR.equals(
-            BuiltInRegistries.ITEM.get(Identifier.tryParse(entry.baseItemForModel())));
-
-    if (isColorable) {
+    if (entry.dyeable()) {
       ItemStack itemForColorPicker = cosmeticItem.copy();
       itemForColorPicker.remove(DataComponents.DYED_COLOR);
 

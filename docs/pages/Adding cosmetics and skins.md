@@ -48,7 +48,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 
 ### Paintable hats
 
-Set `dyeable: true` to open the color picker when a player selects the hat in the GUI. Dyeable hats use `minecraft:leather_horse_armor` automatically, even if an existing config specifies another material. Non-dyeable hats are equipped immediately.
+Set `dyeable: true` to open the color picker when a player selects the hat in the GUI or receives it via `/wearcosmetic`. Dyeable hats use `minecraft:leather_horse_armor` automatically, even if an existing config specifies another material. Non-dyeable hats are equipped immediately.
 
 ## Armor Cosmetics
 

@@ -1,6 +1,5 @@
 package ua.zefir.servercosmetics.util;
 
-
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -24,6 +23,7 @@ import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import ua.zefir.servercosmetics.ModInit;
+import ua.zefir.servercosmetics.cosmetic.ItemSkinPacketStack;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.data.ItemType;
@@ -161,25 +161,22 @@ public class Utils {
     return actualPriority == 0 ? Integer.MAX_VALUE : actualPriority;
   }
 
-  public static ItemStack filterItemStack(
-      ItemStack originalStack, ItemStack displayStack, ServerPlayer player) {
+  public static ItemStack filterItemStack(ItemStack originalStack, ItemStack displayStack) {
+    if ((Object) originalStack instanceof ItemSkinPacketStack packet
+        && packet.servercosmetics$isSkinHidden()) {
+      return displayStack;
+    }
     var component = NbtDataFixer.readCosmeticComponent(originalStack);
     if (component == null) {
       return displayStack;
     }
 
-    ItemStack stack = displayStack.copy();
     CustomItemEntry cosmetic = getStackCosmetic(originalStack, component.id());
     if (cosmetic == null) {
-      return stack;
+      return displayStack;
     }
 
-    if (cosmetic.type() == ItemType.ITEM_SKIN
-        && player != null
-        && !Permissions.check(player, cosmetic.permission(), PermissionLevel.OWNERS)) {
-      return stack;
-    }
-
+    ItemStack stack = displayStack.copy();
     ItemStack template = cosmetic.itemStack();
     stack.set(DataComponents.ITEM_MODEL, template.get(DataComponents.ITEM_MODEL));
     stack.set(DataComponents.EQUIPPABLE, template.get(DataComponents.EQUIPPABLE));

@@ -3,7 +3,6 @@ package ua.zefir.servercosmetics.mixin;
 import com.bawnorton.mixinsquared.TargetHandler;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import eu.pb4.polymer.common.api.PolymerCommonUtils;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
@@ -28,9 +27,6 @@ public class PolymerItemStackPacketCodecMixin {
       PacketContext context,
       HolderLookup.Provider lookup,
       Operation<ItemStack> original) {
-    return Utils.filterItemStack(
-        itemStack,
-        original.call(itemStack, context, lookup),
-        PolymerCommonUtils.getPlayer(context));
+    return Utils.filterItemStack(itemStack, original.call(itemStack, context, lookup));
   }
 }

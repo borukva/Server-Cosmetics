@@ -58,7 +58,7 @@ class ItemSkinRenderingTest {
     var stack = TestItems.decorated(Items.PAPER);
     stack.set(CosmeticComponents.COSMETIC, new CosmeticComponent(SKIN_ID, Optional.of(0x001234)));
     var before = stack.copy();
-    var rendered = Utils.filterItemStack(stack, stack, null);
+    var rendered = Utils.filterItemStack(stack, stack);
     assertTrue(ItemStack.matches(before, stack));
     var expected = before.copy();
     expected.set(DataComponents.ITEM_MODEL, SKIN_MODEL);
@@ -79,7 +79,7 @@ class ItemSkinRenderingTest {
         });
     stack.set(DataComponents.DYED_COLOR, new DyedItemColor(0x987654));
     var before = stack.copy();
-    var rendered = Utils.filterItemStack(stack, stack, null);
+    var rendered = Utils.filterItemStack(stack, stack);
     assertEquals(SKIN_MODEL, rendered.get(DataComponents.ITEM_MODEL));
     assertEquals(0xABCDEF, rendered.get(DataComponents.DYED_COLOR).rgb());
     assertTrue(ItemStack.matches(before, stack));
@@ -90,7 +90,7 @@ class ItemSkinRenderingTest {
     var stack = legacyStack();
     stack.set(DataComponents.DYED_COLOR, new DyedItemColor(0x987654));
     assertEquals(
-        0xABCDEF, Utils.filterItemStack(stack, stack, null).get(DataComponents.DYED_COLOR).rgb());
+        0xABCDEF, Utils.filterItemStack(stack, stack).get(DataComponents.DYED_COLOR).rgb());
     assertEquals(0x987654, stack.get(DataComponents.DYED_COLOR).rgb());
   }
 
@@ -103,7 +103,7 @@ class ItemSkinRenderingTest {
     stack.set(DataComponents.ITEM_MODEL, otherModel);
 
     var before = stack.copy();
-    assertEquals(otherModel, Utils.filterItemStack(stack, stack, null).get(DataComponents.ITEM_MODEL));
+    assertEquals(otherModel, Utils.filterItemStack(stack, stack).get(DataComponents.ITEM_MODEL));
     assertTrue(ItemStack.matches(before, stack));
   }
 
@@ -118,7 +118,7 @@ class ItemSkinRenderingTest {
         DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("cosmeticSkinDisabled", true));
     var before = stack.copy();
 
-    var rendered = Utils.filterItemStack(stack, stack, null);
+    var rendered = Utils.filterItemStack(stack, stack);
     var renderedTag = rendered.get(DataComponents.CUSTOM_DATA).copyTag();
 
     assertEquals(SKIN_MODEL, rendered.get(DataComponents.ITEM_MODEL));

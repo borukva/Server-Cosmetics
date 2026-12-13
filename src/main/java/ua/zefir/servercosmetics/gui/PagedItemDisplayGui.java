@@ -19,7 +19,7 @@ import ua.zefir.servercosmetics.util.Utils;
 
 public class PagedItemDisplayGui extends SimpleGui {
 
-  private CosmeticProvider provider;
+  private final CosmeticProvider provider;
   private ItemAction defaultClickAction;
   public final AbstractGuiConfig guiConfig;
   private int currentPage = 0;
@@ -39,11 +39,9 @@ public class PagedItemDisplayGui extends SimpleGui {
     populateGui();
   }
 
-  public void reinitialize(CosmeticProvider newProvider, ItemAction newAction) {
-    this.provider = newProvider;
+  public void reinitialize(ItemAction newAction) {
     this.defaultClickAction = newAction;
-    this.currentPage = 0;
-    this.populateGui();
+    onFilterStateChanged();
   }
 
   public void populateGui() {

@@ -20,9 +20,12 @@ import net.minecraft.world.item.component.DyedItemColor;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
 import ua.zefir.servercosmetics.cosmetic.CosmeticHolder;
+import ua.zefir.servercosmetics.data.CosmeticComponents;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
 import ua.zefir.servercosmetics.data.ItemType;
+import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
+import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
 import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 import ua.zefir.servercosmetics.util.GuiUtils;
 import ua.zefir.servercosmetics.util.Utils;
@@ -83,6 +86,62 @@ public class ColorPickerComponent {
       return ItemStack.EMPTY;
     }
     return colored.copy();
+  }
+
+  public static void openForItemSkin(
+      ServerPlayer player, CustomItemEntry entry, ItemStack target, PagedItemDisplayGui parentGui) {
+    if (target.isEmpty()
+        || !Permissions.check(player, entry.permission(), PermissionLevel.OWNERS)) {
+      return;
+    }
+    ItemStack original = target.copy();
+    new ColorPickerComponent(
+            player,
+            itemSkinColorPreview(entry, target),
+            colored -> {
+              boolean applied =
+                  applyItemSkinColor(
+                      target, original, findLiveTarget(player, target), entry, colored);
+              if (applied) {
+                ItemSkinsGui.refreshSelectedItem(parentGui, target);
+                parentGui.open();
+              }
+            })
+        .open();
+  }
+
+  static ItemStack itemSkinColorPreview(CustomItemEntry entry, ItemStack target) {
+    var preview = entry.itemStack().copy();
+    if (entry == ItemSkinsGui.getRecolorableSkin(target)) {
+      var component = NbtDataFixer.readCosmeticComponent(target);
+      component
+          .color()
+          .ifPresent(color -> preview.set(DataComponents.DYED_COLOR, new DyedItemColor(color)));
+    }
+    preview.remove(CosmeticComponents.COSMETIC);
+    NbtDataFixer.removeLegacyCosmeticIds(preview);
+    return preview;
+  }
+
+  private static ItemStack findLiveTarget(ServerPlayer player, ItemStack target) {
+    var inventory = player.getInventory();
+    for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+      if (inventory.getItem(slot) == target) return target;
+    }
+    return ItemStack.EMPTY;
+  }
+
+  static boolean applyItemSkinColor(
+      ItemStack target,
+      ItemStack original,
+      ItemStack current,
+      CustomItemEntry entry,
+      ItemStack colored) {
+    if (target.isEmpty() || current != target || !ItemStack.matches(original, target)) {
+      return false;
+    }
+    ApplySkinAction.applySkin(target, entry, colored);
+    return true;
   }
 
   private static class ColorPickerScreen extends SimpleGui {

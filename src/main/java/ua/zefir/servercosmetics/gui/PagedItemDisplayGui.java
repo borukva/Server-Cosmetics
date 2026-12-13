@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.config.AbstractGuiConfig;
 import ua.zefir.servercosmetics.data.CustomItemEntry;
-import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
 import ua.zefir.servercosmetics.gui.core.CosmeticProvider;
 import ua.zefir.servercosmetics.gui.core.ItemAction;
 import ua.zefir.servercosmetics.gui.filters.FilterManager;
@@ -90,7 +89,7 @@ public class PagedItemDisplayGui extends SimpleGui {
 
         if (Permissions.check(player, entry.permission(), 4)) {
           element.addLoreLine(guiConfig.commonMessages.unlockedComponent);
-          element.setCallback(() -> determineAction(entry).execute(player, entry, this));
+          element.setCallback(() -> defaultClickAction.execute(player, entry, this));
         } else {
           element.addLoreLine(guiConfig.commonMessages.lockedComponent);
         }
@@ -104,13 +103,6 @@ public class PagedItemDisplayGui extends SimpleGui {
       GuiUtils.setUpButton(
           this, guiConfig.commonButtons.noCosmeticsAvailable, () -> {}, displaySlots.getFirst());
     }
-  }
-
-  private ItemAction determineAction(CustomItemEntry entry) {
-    if (entry.dyeable()) {
-      return new OpenColorPickerAction(entry.type());
-    }
-    return defaultClickAction;
   }
 
   private void setupNavigation(int totalFilteredItems) {

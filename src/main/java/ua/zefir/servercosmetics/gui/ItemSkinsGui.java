@@ -15,6 +15,8 @@ import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
 import ua.zefir.servercosmetics.config.ItemSkinsGuiConfig;
 import ua.zefir.servercosmetics.data.CosmeticComponents;
+import ua.zefir.servercosmetics.data.CustomItemEntry;
+import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.datafixer.NbtDataFixer;
 import ua.zefir.servercosmetics.gui.actions.ApplySkinAction;
 import ua.zefir.servercosmetics.gui.filters.FilterManager;
@@ -22,6 +24,7 @@ import ua.zefir.servercosmetics.gui.filters.PermissionFilter;
 import ua.zefir.servercosmetics.gui.filters.SelectedItemFilter;
 import ua.zefir.servercosmetics.gui.providers.ItemSkinProvider;
 import ua.zefir.servercosmetics.util.GuiUtils;
+import ua.zefir.servercosmetics.util.Utils;
 
 public class ItemSkinsGui {
   public static int openItemSkinsGui(CommandContext<CommandSourceStack> ctx) {
@@ -104,6 +107,13 @@ public class ItemSkinsGui {
         itemSlot,
         new SimpleGuiElement(
             preview, (_, click, _, _) -> handleSelectedItemClick(gui, targetStack, click)));
+  }
+
+  static CustomItemEntry getRecolorableSkin(ItemStack target) {
+    var component = NbtDataFixer.readCosmeticComponent(target);
+    if (component == null) return null;
+    var entry = Utils.getStackCosmetic(target, component.id());
+    return entry != null && entry.type() == ItemType.ITEM_SKIN && entry.dyeable() ? entry : null;
   }
 
   private static void handleSelectedItemClick(

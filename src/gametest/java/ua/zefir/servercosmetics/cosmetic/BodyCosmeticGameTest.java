@@ -20,6 +20,7 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import ua.zefir.servercosmetics.config.MainConfig;
 import ua.zefir.servercosmetics.data.CustomItemRegistry;
 import ua.zefir.servercosmetics.data.ItemType;
@@ -110,6 +111,8 @@ public class BodyCosmeticGameTest {
 
     ItemStack first = CustomItemRegistry.getCosmetic(fixtureId).itemStack();
     ItemStack replacement = CustomItemRegistry.getCosmetic(fixtureId + "_replacement").itemStack();
+    helper.assertTrue(first.is(Items.LEATHER_HORSE_ARMOR), type + ": dyeable cosmetic carrier");
+    helper.assertTrue(replacement.is(Items.PAPER), type + ": non-dyeable cosmetic carrier");
     helper.assertTrue(
         Permissions.check(
             player, CustomItemRegistry.getCosmetic(fixtureId).permission(), PermissionLevel.OWNERS),
@@ -173,6 +176,7 @@ public class BodyCosmeticGameTest {
     String bodyId = fixtureId(fixtures, ItemType.HAT_BODY_COSMETIC);
     var ordinary = CustomItemRegistry.getCosmetic(ordinaryId).itemStack();
     var body = CustomItemRegistry.getCosmetic(bodyId).itemStack();
+    helper.assertTrue(ordinary.is(Items.LEATHER_HORSE_ARMOR), "Dyeable hat carrier");
 
     hat.equip(ordinary.copy(), ItemType.HAT);
     hat.equip(body.copy(), ItemType.HAT_BODY_COSMETIC);

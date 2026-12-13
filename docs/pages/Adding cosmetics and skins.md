@@ -19,7 +19,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 ```json5
 {
   type: "HAT",
-  material: "minecraft:leather_horse_armor", // Use leather_horse_armor to make it dyeable via the color picker
+  dyeable: true,
   "displayName": "&bFancy Paintable Hat",
   permission: "cosmetics.hat.top_hat",
 }
@@ -40,7 +40,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 ### Fields
 
 - `type` (required): Must be `HAT` for hat cosmetics.
-- `material` (required for hats): The base Minecraft item. `minecraft:leather_horse_armor` makes the cosmetic dyeable via the color picker. You can omit the `minecraft:` prefix.
+- `material`: The base Minecraft item for non-dyeable hats. You can omit the `minecraft:` prefix.
 - `displayName` (string): Name shown in the GUI. Supports QuickText tags and legacy color codes (see [Formatting](Formatting.md)).
 - `lore` (list of strings, optional): Description lines shown in the GUI.
 - `sortingPriority` (integer, optional): Lower values are sorted first. `0` (default) pushes items to the end.
@@ -48,7 +48,7 @@ Cosmetics and item skins are defined as JSON5 files inside the `ServerCosmetics/
 
 ### Paintable hats
 
-When `material` is `minecraft:leather_horse_armor`, clicking the cosmetic in the GUI opens a color picker instead of equipping it directly. The player can pick a color, then confirm to equip the dyed cosmetic.
+Set `dyeable: true` to open the color picker when a player selects the hat in the GUI. Dyeable hats use `minecraft:leather_horse_armor` automatically, even if an existing config specifies another material. Non-dyeable hats are equipped immediately.
 
 ## Armor Cosmetics
 
@@ -86,7 +86,7 @@ The `_layer_1` / `_layer_2` textures are used as trim pattern textures on chainm
 
 ## Body Cosmetics
 
-Body cosmetics are rendered as invisible passenger entities on the player.
+Body cosmetics are rendered as invisible passenger entities on the player. When `dyeable: true`, they also use `minecraft:leather_horse_armor` automatically.
 
 **File: `ServerCosmetics/Cosmetics/body/body_cosmetic.json5`**
 ```json5

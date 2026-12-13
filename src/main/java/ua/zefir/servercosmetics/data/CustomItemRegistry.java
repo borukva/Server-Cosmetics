@@ -347,6 +347,10 @@ public class CustomItemRegistry {
   }
 
   private static String parseBaseMaterial(CustomItemDefinition definition, ItemType type) {
+    if (definition.isDyeable() && (type == ItemType.HAT || type.isBodyCosmetic())) {
+      return "minecraft:leather_horse_armor";
+    }
+
     return switch (type) {
       case HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "leather_" + type.name().toLowerCase();
       default -> {

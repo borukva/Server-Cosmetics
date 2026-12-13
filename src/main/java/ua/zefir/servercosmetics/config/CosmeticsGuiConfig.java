@@ -208,8 +208,8 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String typeFilterSpecific =
         "<aqua><lang 'servercosmetics.gui.type_specific' '<white>${type}'>";
     public String typeFilterLore = "<lang 'servercosmetics.gui.type_hint'>";
-    public String availableOnlyEnabled = "&bAvailable Only: &aYes";
-    public String availableOnlyDisabled = "&bAvailable Only: &7No";
+    public String availableOnlyEnabled = "<lang 'servercosmetics.gui.show_unlocked'>";
+    public String availableOnlyDisabled = "<lang 'servercosmetics.gui.show_all'>";
     public String sortByDefault = "<lang 'servercosmetics.gui.sort_default'>";
     public String sortByName = "<lang 'servercosmetics.gui.sort_name'>";
     public String sortByRecent = "<lang 'servercosmetics.gui.sort_recent'>";

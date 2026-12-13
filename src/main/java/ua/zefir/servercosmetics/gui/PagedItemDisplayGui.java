@@ -126,7 +126,7 @@ public class PagedItemDisplayGui extends SimpleGui {
             populateGui();
           });
     } else {
-      this.setSlot(guiConfig.commonButtons.next.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
+      clearSlot(guiConfig.commonButtons.next.slotIndex);
     }
 
     // Previous Button
@@ -139,8 +139,7 @@ public class PagedItemDisplayGui extends SimpleGui {
             populateGui();
           });
     } else {
-      this.setSlot(
-          guiConfig.commonButtons.previous.slotIndex, new GuiElementBuilder(ItemStack.EMPTY));
+      clearSlot(guiConfig.commonButtons.previous.slotIndex);
     }
   }
 

@@ -64,7 +64,7 @@ public class CosmeticsGui extends SimpleGui {
   private int currentPage = 0;
   private CosmeticTypeFilter typeFilter;
   private SortMode sortMode = SortMode.DEFAULT;
-  private boolean availableOnly = true;
+  private boolean availableOnly;
   private Map<String, Long> recentCosmetics = Map.of();
 
   public CosmeticsGui(ServerPlayer player, CosmeticsGuiConfig config) {
@@ -332,14 +332,14 @@ public class CosmeticsGui extends SimpleGui {
 
   private void drawAvailableFilterButton() {
     int slotIndex = config.availableFilterButtonIndex;
-    ItemStack item = new ItemStack(Items.EMERALD);
+    ItemStack item = new ItemStack(availableOnly ? Items.ENDER_CHEST : Items.CHEST);
     Component name =
         availableOnly
             ? config.messages.availableOnlyEnabledComponent
             : config.messages.availableOnlyDisabledComponent;
     GuiElementBuilder builder = new GuiElementBuilder(item).setName(name);
     builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
+        (_, _, _, _) -> {
           availableOnly = !availableOnly;
           state.setGuiAvailableOnly(availableOnly);
           currentPage = 0;

@@ -121,26 +121,18 @@ public abstract class AbstractGuiConfig {
   public static class FilterButtons {
     public ButtonConfig showOwnedSkinsEnabled =
         new ButtonConfig(
-            "&bOwned Cosmetics Filter",
-            "minecraft:diamond_chestplate",
+            "<lang 'servercosmetics.gui.show_unlocked'>",
+            "minecraft:ender_chest",
             null,
             10,
-            List.of(
-                "&aShow owned cosmetics only <green>(Enabled)",
-                "",
-                "&aClick to change the mode!",
-                ""));
+            List.of("<lang 'servercosmetics.gui.show_filter_hint'>"));
     public ButtonConfig showOwnedSkinsDisabled =
         new ButtonConfig(
-            "&bOwned Cosmetics Filter",
-            "minecraft:golden_chestplate",
+            "<lang 'servercosmetics.gui.show_all'>",
+            "minecraft:chest",
             null,
             10,
-            List.of(
-                "&7Show owned cosmetics only <blue>(Disabled)",
-                "",
-                "&aClick to change the mode!",
-                ""));
+            List.of("<lang 'servercosmetics.gui.show_filter_hint'>"));
 
     public void initialize(String fileName) {
       showOwnedSkinsEnabled.initialize("filter.showOwnedSkinsEnabled", fileName);

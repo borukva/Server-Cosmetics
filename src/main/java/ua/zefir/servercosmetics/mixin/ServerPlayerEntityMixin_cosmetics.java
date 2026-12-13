@@ -43,7 +43,7 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   @Unique private int guiCurrentPage = 0;
   @Unique private SortMode guiSortMode = SortMode.DEFAULT;
   @Unique private CosmeticTypeFilter guiTypeFilter = CosmeticTypeFilter.ALL;
-  @Unique private boolean guiAvailableOnly = true;
+  @Unique private boolean guiAvailableOnly;
 
   @Inject(method = "<init>", at = @At("TAIL"))
   private void init(CallbackInfo ci) {

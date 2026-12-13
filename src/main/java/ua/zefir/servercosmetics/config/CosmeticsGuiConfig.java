@@ -29,6 +29,16 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
 
   public int configVersion = 1;
 
+  @Comment("Equipment slot order within sorting groups. Unlisted slots sort last.")
+  public List<ItemType> sortSlotOrder =
+      new ArrayList<>(
+          List.of(
+              ItemType.HAT,
+              ItemType.CHESTPLATE,
+              ItemType.LEGGINGS,
+              ItemType.BOOTS,
+              ItemType.BODY_COSMETIC));
+
   private static final float DEFAULT_MINIMUM_SATURATION = 15.0F;
   private static final float DEFAULT_MAXIMUM_SATURATION = 100.0F;
   private static final float DEFAULT_MINIMUM_BRIGHTNESS = 0.1F;
@@ -92,6 +102,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
   protected void copySpecificConfig(AbstractGuiConfig loadedConfig) {
     CosmeticsGuiConfig loaded = (CosmeticsGuiConfig) loadedConfig;
     configVersion = loaded.configVersion;
+    sortSlotOrder = loaded.sortSlotOrder == null ? new ArrayList<>() : loaded.sortSlotOrder;
     permissions = loaded.permissions == null ? new Permissions() : loaded.permissions;
     messages = loaded.messages == null ? new Messages() : loaded.messages;
     replaceInventory = loaded.replaceInventory;

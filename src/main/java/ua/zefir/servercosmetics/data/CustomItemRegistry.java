@@ -130,6 +130,7 @@ public class CustomItemRegistry {
               ItemType.ITEM_SKIN,
               formattedMaterial,
               sortingPriority,
+              null,
               dyeable,
               null);
       catalog.add(entry);
@@ -202,6 +203,7 @@ public class CustomItemRegistry {
             type,
             baseItemMaterial,
             sortingPriority,
+            definition.sortGroup,
             dyeable,
             bodyData);
       }
@@ -218,6 +220,7 @@ public class CustomItemRegistry {
             type,
             baseItemMaterial,
             sortingPriority,
+            definition.sortGroup,
             dyeable,
             bodyData);
       }
@@ -230,6 +233,7 @@ public class CustomItemRegistry {
               type,
               baseItemMaterial,
               sortingPriority,
+              definition.sortGroup,
               dyeable,
               null);
       default -> // HAT and other types
@@ -241,6 +245,7 @@ public class CustomItemRegistry {
               type,
               baseItemMaterial,
               sortingPriority,
+              definition.sortGroup,
               dyeable,
               null);
     };

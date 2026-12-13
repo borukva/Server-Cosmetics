@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -409,9 +410,35 @@ public class CosmeticsGui extends SimpleGui {
               .reversed()
               .thenComparing(e -> Utils.getSortablePriority(e.sortingPriority()));
       default ->
-          Comparator.comparing(
-              (CustomItemEntry e) -> Utils.getSortablePriority(e.sortingPriority()));
+          createDefaultSortComparator(CustomItemRegistry.getCosmeticsList(), config.sortSlotOrder);
     };
+  }
+
+  static Comparator<CustomItemEntry> createDefaultSortComparator(
+      List<CustomItemEntry> catalog, List<ItemType> slotOrder) {
+    Map<String, Integer> groupPriorities = new HashMap<>();
+    for (CustomItemEntry entry : catalog) {
+      if (entry.sortGroup() == null || entry.type() == ItemType.ITEM_SKIN) {
+        continue;
+      }
+      groupPriorities.merge(
+          entry.sortGroup(), Utils.getSortablePriority(entry.sortingPriority()), Math::min);
+    }
+
+    return Comparator.comparingInt(
+            (CustomItemEntry entry) ->
+                groupPriorities.getOrDefault(
+                    entry.sortGroup(), Utils.getSortablePriority(entry.sortingPriority())))
+        .thenComparing(CustomItemEntry::sortGroup, Comparator.nullsLast(Comparator.naturalOrder()))
+        .thenComparing(entry -> entry.sortGroup() == null ? entry.id() : "")
+        .thenComparingInt(entry -> getSortSlotOrder(entry.type(), slotOrder))
+        .thenComparingInt(entry -> Utils.getSortablePriority(entry.sortingPriority()))
+        .thenComparing(CustomItemEntry::id);
+  }
+
+  private static int getSortSlotOrder(ItemType type, List<ItemType> slotOrder) {
+    int index = slotOrder.indexOf(type.equippedSlotType());
+    return index < 0 ? Integer.MAX_VALUE : index;
   }
 
   private void drawGridItems() {

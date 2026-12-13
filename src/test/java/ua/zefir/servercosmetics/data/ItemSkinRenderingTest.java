@@ -44,6 +44,7 @@ class ItemSkinRenderingTest {
                 ItemType.ITEM_SKIN,
                 "minecraft:paper",
                 0,
+                null,
                 true,
                 null));
   }

@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import ua.zefir.servercosmetics.data.BodyCosmeticsData;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.database.DatabaseManager;
@@ -87,13 +89,11 @@ public class BodyCosmetic implements Cosmetic {
             new ClientboundAddEntityPacket(
                 bodyCosmeticsModel, 1, bodyCosmeticsModel.blockPosition()));
     setItem(cosmeticItemStack);
-    player
-        .level()
-        .getChunkSource()
-        .sendToTrackingPlayersAndSelf(
-            player,
-            new ClientboundSetEntityDataPacket(
-                bodyCosmeticsModel.getId(), bodyCosmeticsModel.getEntityData().packDirty()));
+    ClientboundSetEntityDataPacket metadataPacket =
+        createSpawnDataPacket(bodyCosmeticsModel.getId(), bodyCosmeticsModel.getEntityData());
+    if (metadataPacket != null) {
+      player.level().getChunkSource().sendToTrackingPlayersAndSelf(player, metadataPacket);
+    }
 
     // Set the cosmetic to ride the player
     bodyCosmeticsModel.startRiding(player, true, false);
@@ -101,6 +101,13 @@ public class BodyCosmetic implements Cosmetic {
         .level()
         .getChunkSource()
         .sendToTrackingPlayersAndSelf(player, new ClientboundSetPassengersPacket(player));
+  }
+
+  @Nullable
+  static ClientboundSetEntityDataPacket createSpawnDataPacket(
+      int entityId, SynchedEntityData data) {
+    var values = data.getNonDefaultValues();
+    return values == null ? null : new ClientboundSetEntityDataPacket(entityId, values);
   }
 
   @Override

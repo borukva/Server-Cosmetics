@@ -30,6 +30,7 @@ import ua.zefir.servercosmetics.data.SortMode;
 import ua.zefir.servercosmetics.database.DatabaseManager;
 import ua.zefir.servercosmetics.gui.actions.EquipCosmeticAction;
 import ua.zefir.servercosmetics.gui.actions.OpenColorPickerAction;
+import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.gui.paperdoll.EquipmentSlotRenderer;
 import ua.zefir.servercosmetics.gui.paperdoll.PresetSlotHandler;
 import ua.zefir.servercosmetics.util.Utils;
@@ -61,7 +62,7 @@ public class CosmeticsGui extends SimpleGui {
   private final GuiStateHolder state;
   private EquipmentSlot selectedSlot = null;
   private int currentPage = 0;
-  private ItemType typeFilter = null;
+  private CosmeticTypeFilter typeFilter;
   private SortMode sortMode = SortMode.DEFAULT;
   private boolean availableOnly = true;
   private Map<String, Long> recentCosmetics = Map.of();
@@ -85,6 +86,7 @@ public class CosmeticsGui extends SimpleGui {
     this.currentPage = state.getGuiCurrentPage();
     this.sortMode = state.getGuiSortMode();
     this.typeFilter = state.getGuiTypeFilter();
+    validateTypeFilter();
     this.availableOnly = state.isGuiAvailableOnly();
     refreshRecentCosmetics();
   }
@@ -130,13 +132,13 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void validateTypeFilter() {
-    if (typeFilter == null) {
+    if (typeFilter.equals(CosmeticTypeFilter.ALL)) {
       return;
     }
-    if (selectedSlot != null && !selectedSlot.itemType.getMatchingTypes().contains(typeFilter)) {
-      typeFilter = null;
-      state.setGuiTypeFilter(null);
-    }
+    List<ItemType> options = typeFilter.type() == null ? List.of() : getTypeFilterOptions();
+    boolean hasDyeable = typeFilter.dyeableOnly() && hasDyeableItems();
+    typeFilter = typeFilter.validated(options, hasDyeable);
+    state.setGuiTypeFilter(typeFilter);
   }
 
   private void drawEquipmentSlots() {
@@ -296,32 +298,30 @@ public class CosmeticsGui extends SimpleGui {
           .distinct()
           .toList();
     }
-    return selectedSlot.itemType.getMatchingTypes().stream()
-        .filter(t -> CustomItemRegistry.getCosmeticsList().stream().anyMatch(e -> e.type() == t))
-        .toList();
+    return CosmeticTypeFilter.typeOptions(
+        selectedSlot.itemType, CustomItemRegistry.getCosmeticsList());
   }
 
   private void drawTypeFilterButton() {
     List<ItemType> options = getTypeFilterOptions();
-    if (selectedSlot != null && options.size() <= 1) {
+    if (selectedSlot != null && options.size() <= 1 && !hasDyeableItems()) {
       return;
     }
     int slotIndex = config.typeFilterButtonIndex;
     ItemStack item = new ItemStack(Items.HOPPER);
     Component name =
-        typeFilter == null
-            ? config.messages.typeFilterAllComponent
-            : config.typeFilterSpecificMessage(config.typeDisplayComponent(typeFilter));
+        typeFilter.dyeableOnly()
+            ? config.messages.typeFilterDyeableComponent
+            : typeFilter.type() == null
+                ? config.messages.typeFilterAllComponent
+                : config.typeFilterSpecificMessage(config.typeDisplayComponent(typeFilter.type()));
     GuiElementBuilder builder =
         new GuiElementBuilder(item)
             .setName(name)
             .addLoreLine(config.messages.typeFilterLoreComponent);
     builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
-          List<ItemType> currentOptions = getTypeFilterOptions();
-          int currentIdx = typeFilter == null ? -1 : currentOptions.indexOf(typeFilter);
-          int nextIdx = (currentIdx + 1) % (currentOptions.size() + 1);
-          typeFilter = nextIdx == currentOptions.size() ? null : currentOptions.get(nextIdx);
+        (_, _, _, _) -> {
+          typeFilter = typeFilter.next(getTypeFilterOptions(), hasDyeableItems());
           state.setGuiTypeFilter(typeFilter);
           currentPage = 0;
           state.setGuiCurrentPage(0);
@@ -375,7 +375,7 @@ public class CosmeticsGui extends SimpleGui {
     Set<ItemType> typeSet =
         selectedSlot == null ? Set.of() : Set.copyOf(selectedSlot.itemType.getMatchingTypes());
     return CustomItemRegistry.getCosmeticsList().stream()
-        .filter(entry -> typeFilter == null || entry.type() == typeFilter)
+        .filter(typeFilter)
         .filter(
             entry ->
                 selectedSlot == null
@@ -387,6 +387,16 @@ public class CosmeticsGui extends SimpleGui {
                     || Permissions.check(player, entry.permission(), PermissionLevel.OWNERS))
         .sorted(getSortComparator())
         .toList();
+  }
+
+  private boolean hasDyeableItems() {
+    if (selectedSlot == null) {
+      return CustomItemRegistry.getCosmeticsList().stream()
+          .anyMatch(entry -> entry.type() != ItemType.ITEM_SKIN && entry.dyeable());
+    }
+    List<ItemType> matchingTypes = selectedSlot.itemType.getMatchingTypes();
+    return CustomItemRegistry.getCosmeticsList().stream()
+        .anyMatch(entry -> matchingTypes.contains(entry.type()) && entry.dyeable());
   }
 
   private Comparator<CustomItemEntry> getSortComparator() {

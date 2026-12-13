@@ -26,6 +26,7 @@ import ua.zefir.servercosmetics.cosmetic.ItemSkinPacketStack;
 import ua.zefir.servercosmetics.data.CosmeticComponents;
 import ua.zefir.servercosmetics.data.ItemType;
 import ua.zefir.servercosmetics.data.SortMode;
+import ua.zefir.servercosmetics.gui.filters.CosmeticTypeFilter;
 import ua.zefir.servercosmetics.util.Utils;
 
 @SuppressWarnings("AddedMixinMembersNamePattern")
@@ -41,7 +42,7 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   @Unique private String guiSelectedSlotKey = null;
   @Unique private int guiCurrentPage = 0;
   @Unique private SortMode guiSortMode = SortMode.DEFAULT;
-  @Unique private ItemType guiTypeFilter = null;
+  @Unique private CosmeticTypeFilter guiTypeFilter = CosmeticTypeFilter.ALL;
   @Unique private boolean guiAvailableOnly = true;
 
   @Inject(method = "<init>", at = @At("TAIL"))
@@ -200,13 +201,13 @@ public abstract class ServerPlayerEntityMixin_cosmetics implements CosmeticHolde
   }
 
   @Override
-  public ItemType getGuiTypeFilter() {
+  public CosmeticTypeFilter getGuiTypeFilter() {
     return guiTypeFilter;
   }
 
   @Override
-  public void setGuiTypeFilter(ItemType type) {
-    this.guiTypeFilter = type;
+  public void setGuiTypeFilter(CosmeticTypeFilter filter) {
+    this.guiTypeFilter = filter;
   }
 
   @Override

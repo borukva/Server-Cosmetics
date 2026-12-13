@@ -204,6 +204,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
     public String presetSlotUnknown =
         "<dark_gray><lang 'servercosmetics.gui.preset.slot_unknown' '${slot}'>";
     public String typeFilterAll = "<lang 'servercosmetics.gui.type_all'>";
+    public String typeFilterDyeable = "<lang 'servercosmetics.gui.type_dyeable'>";
     public String typeFilterSpecific =
         "<aqua><lang 'servercosmetics.gui.type_specific' '<white>${type}'>";
     public String typeFilterLore = "<lang 'servercosmetics.gui.type_hint'>";
@@ -266,6 +267,7 @@ public class CosmeticsGuiConfig extends AbstractGuiConfig {
       unequipAllLoreComponent = Utils.formatDisplayName(unequipAllLore);
       selectSlotPromptComponent = Utils.formatDisplayName(selectSlotPrompt);
       typeFilterAllComponent = Utils.formatDisplayName(typeFilterAll);
+      typeFilterDyeableComponent = Utils.formatDisplayName(typeFilterDyeable);
       typeFilterLoreComponent = Utils.formatDisplayName(typeFilterLore);
       availableOnlyEnabledComponent = Utils.formatDisplayName(availableOnlyEnabled);
       availableOnlyDisabledComponent = Utils.formatDisplayName(availableOnlyDisabled);

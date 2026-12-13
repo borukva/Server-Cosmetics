@@ -80,10 +80,10 @@ public abstract class AbstractGuiConfig {
 
   public static class CommonMessages {
     @Comment("Text shown for cosmetics the player can use.")
-    public String unlocked = "&a(Unlocked)";
+    public String unlocked = "<lang 'servercosmetics.gui.unlocked'>";
 
     @Comment("Text shown for cosmetics the player cannot use.")
-    public String locked = "&c(Locked)";
+    public String locked = "<lang 'servercosmetics.gui.locked'>";
 
     public transient Component unlockedComponent;
     public transient Component lockedComponent;
@@ -95,13 +95,18 @@ public abstract class AbstractGuiConfig {
   }
 
   public static class CommonButtons {
-    public ButtonConfig next = new ButtonConfig("Next", "minecraft:paper", "next", 51, List.of());
+    public ButtonConfig next =
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.next'>", "minecraft:paper", "next", 51, List.of());
     public ButtonConfig previous =
-        new ButtonConfig("Back", "minecraft:paper", "previous", 47, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.back'>", "minecraft:paper", "previous", 47, List.of());
     public ButtonConfig removeSkin =
-        new ButtonConfig("Remove skin", "minecraft:paper", "remove", 49, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.remove_skin'>", "minecraft:paper", "remove", 49, List.of());
     public ButtonConfig noCosmeticsAvailable =
-        new ButtonConfig("No cosmetics available", "minecraft:barrier", null, -1, List.of());
+        new ButtonConfig(
+            "<lang 'servercosmetics.gui.no_cosmetics'>", "minecraft:barrier", null, -1, List.of());
     public FilterButtons filter = new FilterButtons();
 
     public void initialize(String fileName) {

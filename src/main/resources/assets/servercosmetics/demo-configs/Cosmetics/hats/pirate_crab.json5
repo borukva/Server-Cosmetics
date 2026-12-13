@@ -1,6 +1,6 @@
 {
   type: "HAT",
   material: "PAPER",
-  "displayName": "&bPirate Crab",
+  "displayName": "<lang 'servercosmetics.cosmetic.pirate_crab.name'>",
   permission: "cosmetics.hat.pirate_crab",
 }

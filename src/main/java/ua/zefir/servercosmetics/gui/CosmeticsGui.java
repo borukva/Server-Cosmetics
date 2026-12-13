@@ -40,19 +40,16 @@ public class CosmeticsGui extends SimpleGui {
     ServerPlayer player = ctx.getSource().getPlayer();
     if (player == null) {
       ctx.getSource()
-          .sendSuccess(() -> Component.literal("This command can only be run by a player."), false);
+          .sendSuccess(() -> Component.translatable("servercosmetics.message.player_only"), false);
       return 1;
     }
 
     try {
-      CosmeticsGui gui =
-          new CosmeticsGui(player, (CosmeticsGuiConfig) ConfigManager.COSMETICS_GUI_CONFIG);
+      CosmeticsGui gui = new CosmeticsGui(player, ConfigManager.COSMETICS_GUI_CONFIG);
       gui.openAndPopulate();
     } catch (Exception e) {
       ctx.getSource()
-          .sendFailure(
-              Component.literal(
-                  "An error occurred opening the Cosmetics GUI. See console for details."));
+          .sendFailure(Component.translatable("servercosmetics.message.cosmetics_open_error"));
       ModInit.LOGGER.error(
           "Failed to open cosmetics GUI for player {}", player.getName().getString(), e);
     }
@@ -195,7 +192,7 @@ public class CosmeticsGui extends SimpleGui {
 
       if (presetData != null && !presetData.isEmpty()) {
         ItemStack presetItem = PresetSlotHandler.getPresetDisplayItem(presetData);
-        presetItem.set(DataComponents.ITEM_NAME, Component.literal("Preset " + (presetIndex + 1)));
+        presetItem.set(DataComponents.ITEM_NAME, Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1));
         GuiElementBuilder builder =
             new GuiElementBuilder(presetItem)
                 .addLoreLine(config.messages.presetLoadComponent)
@@ -220,7 +217,7 @@ public class CosmeticsGui extends SimpleGui {
       } else {
         ItemStack emptyPresetItem = new ItemStack(Items.PAPER);
         emptyPresetItem.set(
-            DataComponents.ITEM_NAME, Component.literal("Preset " + (presetIndex + 1)));
+            DataComponents.ITEM_NAME, Component.translatable("servercosmetics.gui.preset.name", presetIndex + 1));
         GuiElementBuilder builder =
             new GuiElementBuilder(emptyPresetItem).addLoreLine(config.messages.presetSaveComponent);
         builder.setCallback(
@@ -243,7 +240,7 @@ public class CosmeticsGui extends SimpleGui {
     ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot);
     GuiElementBuilder builder =
         new GuiElementBuilder(indicatorStack)
-            .setName(config.selectedSlotMessage(selectedSlot.displayName));
+            .setName(config.selectedSlotMessage(selectedSlot.displayNameComponent));
     builder.setCallback(
         (clickIndex, clickType, actionType, gui) -> {
           selectedSlot = null;
@@ -308,7 +305,7 @@ public class CosmeticsGui extends SimpleGui {
     Component name =
         typeFilter == null
             ? config.messages.typeFilterAllComponent
-            : config.typeFilterSpecificMessage(config.typeDisplayName(typeFilter));
+            : config.typeFilterSpecificMessage(config.typeDisplayComponent(typeFilter));
     GuiElementBuilder builder =
         new GuiElementBuilder(item)
             .setName(name)

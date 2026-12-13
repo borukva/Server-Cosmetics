@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.function.Supplier;
+import ua.zefir.servercosmetics.migration.CosmeticsGuiConfigMigration;
 
 public final class Json5ConfigStore {
 
@@ -33,7 +34,8 @@ public final class Json5ConfigStore {
         changed = true;
       } else {
         json = JANKSON.load(path.toFile());
-        changed = mergeMissing(json, defaultJson);
+        changed = type == CosmeticsGuiConfig.class && CosmeticsGuiConfigMigration.migrate(json);
+        changed |= mergeMissing(json, defaultJson);
       }
 
       if (changed) {

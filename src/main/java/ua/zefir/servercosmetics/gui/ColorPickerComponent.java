@@ -24,6 +24,7 @@ import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.CosmeticsGuiConfig;
 import ua.zefir.servercosmetics.datagen.ui.GuiTextures;
 import ua.zefir.servercosmetics.util.GuiUtils;
+import ua.zefir.servercosmetics.util.Utils;
 
 // TODO: remove mutable variables, refactor
 public class ColorPickerComponent {
@@ -44,7 +45,8 @@ public class ColorPickerComponent {
       new ColorPickerScreen(player, itemToColor, onColorSelectCallback, COSMETICS_GUI_CONFIG)
           .open();
     } catch (Exception e) {
-      player.sendSystemMessage(Component.literal("Error opening color picker."));
+      player.sendSystemMessage(
+          Component.translatable("servercosmetics.message.color_picker_open_error"));
       ModInit.LOGGER.error("Failed to open ColorPickerComponent", e);
     }
   }
@@ -252,7 +254,7 @@ public class ColorPickerComponent {
       this.setColor(config.colorInput.resolvedSignColor);
       List<String> lines = config.colorInput.textLines;
       for (int i = 0; i < lines.size() && i < 4; i++) {
-        this.setLine(i, Component.literal(lines.get(i)));
+        this.setLine(i, Utils.formatDisplayName(lines.get(i)));
       }
     }
 

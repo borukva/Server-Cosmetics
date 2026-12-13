@@ -1,5 +1,5 @@
 {
   material: "netherite_axe",
-  "displayName": "&dDark Aueen Axe",
+  "displayName": "<lang 'servercosmetics.item_skin.axe_dark_queen.name'>",
   permission: "itemskins.axe.axe_dark_queen",
 }

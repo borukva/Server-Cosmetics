@@ -6,6 +6,7 @@ import static ua.zefir.servercosmetics.datafixer.NbtDataFixer.NEW_NBT_KEY_CUSTOM
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import ua.zefir.servercosmetics.ModInit;
@@ -343,7 +344,9 @@ public class CustomItemRegistry {
 
   private static List<Component> parseLore(CustomItemDefinition definition) {
     List<String> loreStrings = definition.lore == null ? List.of() : definition.lore;
-    return loreStrings.stream().map(Utils::formatDisplayName).toList();
+    return loreStrings.stream()
+        .<Component>map(line -> Utils.formatDisplayName(line).copy().withStyle(ChatFormatting.GRAY))
+        .toList();
   }
 
   private static String parseBaseMaterial(CustomItemDefinition definition, ItemType type) {

@@ -1,7 +1,7 @@
 {
   type: "HAT",
   material: "PAPER",
-  "displayName": "&bShogun",
+  "displayName": "<lang 'servercosmetics.cosmetic.shogun.name'>",
   sortingPriority: 1,
   permission: "cosmetics.hat.shogun",
 }

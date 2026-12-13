@@ -28,7 +28,7 @@ public class ItemSkinsGui {
     ServerPlayer player = ctx.getSource().getPlayer();
     if (player == null) {
       ctx.getSource()
-          .sendSuccess(() -> Component.literal("This command can only be run by a player."), false);
+          .sendSuccess(() -> Component.translatable("servercosmetics.message.player_only"), false);
       return 1;
     }
 
@@ -75,8 +75,7 @@ public class ItemSkinsGui {
     } catch (Exception e) {
       ctx.getSource()
           .sendFailure(
-              Component.literal(
-                  "An error occurred opening the Item Skins GUI. See console for details."));
+              Component.translatable("servercosmetics.message.item_skins_open_error"));
       ModInit.LOGGER.error(
           "Failed to open item skins GUI for player {}", player.getName().getString(), e);
     }

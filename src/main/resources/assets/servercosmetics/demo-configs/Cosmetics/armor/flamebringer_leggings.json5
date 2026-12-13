@@ -1,7 +1,7 @@
 {
   type: "leggings",
-  "displayName": "<color #FF5555>Flame Bringer",
-  lore: ["<white>Author: <blue>Myllyd_Ogoy"],
+  "displayName": "<lang 'servercosmetics.cosmetic.flamebringer_legs.name'>",
+  lore: ["<lang 'servercosmetics.cosmetic.flamebringer_legs.lore.0'>"],
   sortingPriority: 3,
   permission: "cosmetics.armor.flamebringer",
 }

@@ -7,12 +7,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -233,16 +233,21 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawSelectedSlotIndicator() {
+    int slotIndex = config.selectedSlotIndex;
     if (selectedSlot == null) {
+      setSlot(
+          slotIndex,
+          new GuiElementBuilder(Items.BOOK)
+              .setName(config.selectedSlotMessage(null))
+              .addLoreLine(config.messages.selectSlotPromptComponent));
       return;
     }
-    int slotIndex = config.selectedSlotIndex;
     ItemStack indicatorStack = EquipmentSlotRenderer.getPlaceholderItem(selectedSlot);
     GuiElementBuilder builder =
         new GuiElementBuilder(indicatorStack)
             .setName(config.selectedSlotMessage(selectedSlot.displayNameComponent));
     builder.setCallback(
-        (clickIndex, clickType, actionType, gui) -> {
+        (_, _, _, _) -> {
           selectedSlot = null;
           state.setGuiSelectedSlotKey(null);
           currentPage = 0;
@@ -285,7 +290,11 @@ public class CosmeticsGui extends SimpleGui {
 
   private List<ItemType> getTypeFilterOptions() {
     if (selectedSlot == null) {
-      return List.of();
+      return CustomItemRegistry.getCosmeticsList().stream()
+          .map(CustomItemEntry::type)
+          .filter(type -> type != ItemType.ITEM_SKIN)
+          .distinct()
+          .toList();
     }
     return selectedSlot.itemType.getMatchingTypes().stream()
         .filter(t -> CustomItemRegistry.getCosmeticsList().stream().anyMatch(e -> e.type() == t))
@@ -293,11 +302,8 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawTypeFilterButton() {
-    if (selectedSlot == null) {
-      return;
-    }
     List<ItemType> options = getTypeFilterOptions();
-    if (options.size() <= 1) {
+    if (selectedSlot != null && options.size() <= 1) {
       return;
     }
     int slotIndex = config.typeFilterButtonIndex;
@@ -325,9 +331,6 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawAvailableFilterButton() {
-    if (selectedSlot == null) {
-      return;
-    }
     int slotIndex = config.availableFilterButtonIndex;
     ItemStack item = new ItemStack(Items.EMERALD);
     Component name =
@@ -347,7 +350,7 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private void drawSortByButton() {
-    if (selectedSlot == null || getFilteredItems().isEmpty()) {
+    if (getFilteredItems().isEmpty()) {
       return;
     }
     int slotIndex = config.sortByButtonIndex;
@@ -369,16 +372,21 @@ public class CosmeticsGui extends SimpleGui {
   }
 
   private List<CustomItemEntry> getFilteredItems() {
-    if (selectedSlot == null) {
-      return List.of();
-    }
-    Set<ItemType> typeSet = Set.copyOf(selectedSlot.itemType.getMatchingTypes());
+    Set<ItemType> typeSet =
+        selectedSlot == null ? Set.of() : Set.copyOf(selectedSlot.itemType.getMatchingTypes());
     return CustomItemRegistry.getCosmeticsList().stream()
         .filter(entry -> typeFilter == null || entry.type() == typeFilter)
-        .filter(entry -> typeSet.contains(entry.type()))
-        .filter(entry -> !availableOnly || Permissions.check(player, entry.permission(), 4))
+        .filter(
+            entry ->
+                selectedSlot == null
+                    ? entry.type() != ItemType.ITEM_SKIN
+                    : typeSet.contains(entry.type()))
+        .filter(
+            entry ->
+                !availableOnly
+                    || Permissions.check(player, entry.permission(), PermissionLevel.OWNERS))
         .sorted(getSortComparator())
-        .collect(Collectors.toList());
+        .toList();
   }
 
   private Comparator<CustomItemEntry> getSortComparator() {
@@ -398,15 +406,6 @@ public class CosmeticsGui extends SimpleGui {
 
   private void drawGridItems() {
     List<Integer> gridSlots = config.gridSlots;
-    if (selectedSlot == null) {
-      ItemStack promptItem = new ItemStack(Items.PAPER);
-      promptItem.set(DataComponents.ITEM_NAME, config.messages.selectSlotPromptComponent);
-      if (!gridSlots.isEmpty()) {
-        setSlot(gridSlots.getFirst(), new GuiElementBuilder(promptItem));
-      }
-      return;
-    }
-
     List<CustomItemEntry> filteredItems = getFilteredItems();
     int itemsPerPage = gridSlots.size();
     int startIndex = currentPage * itemsPerPage;
@@ -429,9 +428,11 @@ public class CosmeticsGui extends SimpleGui {
           continue;
         }
 
+        ItemType slotType =
+            selectedSlot == null ? entry.type().equippedSlotType() : selectedSlot.itemType;
         if (entry.dyeable()) {
           OpenColorPickerAction colorPickerAction =
-              new OpenColorPickerAction(selectedSlot.itemType);
+              new OpenColorPickerAction(slotType);
           element.setCallback(
               (clickIndex, clickType, actionType, gui) -> {
                 colorPickerAction.execute(player, entry, this);
@@ -442,7 +443,7 @@ public class CosmeticsGui extends SimpleGui {
           EquipCosmeticAction equipAction = new EquipCosmeticAction();
           element.setCallback(
               (clickIndex, clickType, actionType, gui) -> {
-                equipAction.execute(player, entry, selectedSlot.itemType);
+                equipAction.execute(player, entry, slotType);
                 refreshRecentCosmetics();
                 populateGui();
               });

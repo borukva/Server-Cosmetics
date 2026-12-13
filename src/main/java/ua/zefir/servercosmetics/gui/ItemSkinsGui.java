@@ -103,7 +103,18 @@ public class ItemSkinsGui {
     gui.setSlot(
         itemSlot,
         new SimpleGuiElement(
-            preview, (_, _, _, _) -> setupDynamicSlots(gui, ItemStack.EMPTY)));
+            preview, (_, click, _, _) -> handleSelectedItemClick(gui, targetStack, click)));
+  }
+
+  private static void handleSelectedItemClick(
+      PagedItemDisplayGui gui, ItemStack target, ClickType click) {
+    if (!click.isRight) {
+      setupDynamicSlots(gui, ItemStack.EMPTY);
+      return;
+    }
+    if (click.shift) return;
+    removeSkin(target);
+    refreshSelectedItem(gui, target);
   }
 
   private static void setupRemoveSkinButton(PagedItemDisplayGui gui, ItemStack targetStack) {

@@ -58,6 +58,18 @@ class ItemSkinsPreviewTest {
   }
 
   @Test
+  void rightClickRemovesOnlyTheSkinAndRefreshesTheRealPreview() {
+    var gui = gui(5, 4);
+    var target = target();
+    ItemSkinsGui.refreshSelectedItem(gui, target);
+    gui.getGuiElement(5).getGuiCallback().click(5, ClickType.MOUSE_RIGHT, null, gui);
+    assertFalse(
+        target.get(DataComponents.CUSTOM_DATA).copyTag().contains(NEW_NBT_KEY_CUSTOM_ITEM_ID));
+    assertTrue(ItemStack.matches(target, gui.getGuiElement(5).getItemStack()));
+    assertNull(gui.getGuiElement(4));
+  }
+
+  @Test
   void leftClickDeselectsWithoutMutatingTheLiveTarget() {
     for (var click : List.of(ClickType.MOUSE_LEFT, ClickType.MOUSE_LEFT_SHIFT)) {
       var gui = gui(5, 4);

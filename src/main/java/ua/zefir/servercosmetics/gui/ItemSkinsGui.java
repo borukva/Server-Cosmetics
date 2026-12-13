@@ -7,10 +7,12 @@ import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.SguiUtils;
 import eu.pb4.sgui.api.elements.SimpleGuiElement;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import ua.zefir.servercosmetics.ModInit;
 import ua.zefir.servercosmetics.config.FilterButtonPair;
 import ua.zefir.servercosmetics.config.ItemSkinsGuiConfig;
@@ -103,6 +105,14 @@ public class ItemSkinsGui {
       return;
     }
     var preview = targetStack.copy();
+    if (getRecolorableSkin(targetStack) != null) {
+      preview.update(
+          DataComponents.LORE,
+          ItemLore.EMPTY,
+          lore ->
+              lore.withLineAdded(Component.empty())
+                  .withLineAdded(Component.translatable("servercosmetics.gui.recolor_hint")));
+    }
     gui.setSlot(
         itemSlot,
         new SimpleGuiElement(
@@ -122,7 +132,13 @@ public class ItemSkinsGui {
       setupDynamicSlots(gui, ItemStack.EMPTY);
       return;
     }
-    if (click.shift) return;
+    if (click.shift) {
+      var entry = getRecolorableSkin(target);
+      if (entry != null) {
+        ColorPickerComponent.openForItemSkin(gui.getPlayer(), entry, target, gui);
+      }
+      return;
+    }
     removeSkin(target);
     refreshSelectedItem(gui, target);
   }
